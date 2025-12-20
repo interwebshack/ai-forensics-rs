@@ -130,20 +130,14 @@ fn read_exact_len(file: &mut File, len: u64) -> Result<Vec<u8>, InspectionError>
 
 fn parse_tensor_entry(key: &str, value: &Value) -> Result<TensorEntry, InspectionError> {
     let object = value.as_object().ok_or_else(|| {
-        InspectionError::InvalidFormat(format!(
-            "tensor entry '{}' must be an object",
-            key
-        ))
+        InspectionError::InvalidFormat(format!("tensor entry '{}' must be an object", key))
     })?;
 
     let dtype = object
         .get("dtype")
         .and_then(Value::as_str)
         .ok_or_else(|| {
-            InspectionError::InvalidFormat(format!(
-                "tensor entry '{}' missing dtype",
-                key
-            ))
+            InspectionError::InvalidFormat(format!("tensor entry '{}' missing dtype", key))
         })?
         .to_string();
 
@@ -159,10 +153,7 @@ fn parse_tensor_entry(key: &str, value: &Value) -> Result<TensorEntry, Inspectio
         .get("shape")
         .and_then(Value::as_array)
         .ok_or_else(|| {
-            InspectionError::InvalidFormat(format!(
-                "tensor entry '{}' missing shape",
-                key
-            ))
+            InspectionError::InvalidFormat(format!("tensor entry '{}' missing shape", key))
         })?
         .iter()
         .map(|value| {
@@ -176,10 +167,7 @@ fn parse_tensor_entry(key: &str, value: &Value) -> Result<TensorEntry, Inspectio
         .get("data_offsets")
         .and_then(Value::as_array)
         .ok_or_else(|| {
-            InspectionError::InvalidFormat(format!(
-                "tensor entry '{}' missing data_offsets",
-                key
-            ))
+            InspectionError::InvalidFormat(format!("tensor entry '{}' missing data_offsets", key))
         })?;
 
     if offsets.len() != 2 {
@@ -189,12 +177,12 @@ fn parse_tensor_entry(key: &str, value: &Value) -> Result<TensorEntry, Inspectio
         )));
     }
 
-    let start = offsets[0]
-        .as_u64()
-        .ok_or_else(|| InspectionError::InvalidFormat("data_offsets must be integers".to_string()))?;
-    let end = offsets[1]
-        .as_u64()
-        .ok_or_else(|| InspectionError::InvalidFormat("data_offsets must be integers".to_string()))?;
+    let start = offsets[0].as_u64().ok_or_else(|| {
+        InspectionError::InvalidFormat("data_offsets must be integers".to_string())
+    })?;
+    let end = offsets[1].as_u64().ok_or_else(|| {
+        InspectionError::InvalidFormat("data_offsets must be integers".to_string())
+    })?;
 
     if start >= end {
         return Err(InspectionError::InvalidFormat(format!(
@@ -203,10 +191,7 @@ fn parse_tensor_entry(key: &str, value: &Value) -> Result<TensorEntry, Inspectio
         )));
     }
 
-    let dtype_size = dtype_sizes
-        .get(dtype.as_str())
-        .copied()
-        .unwrap_or(0);
+    let dtype_size = dtype_sizes.get(dtype.as_str()).copied().unwrap_or(0);
 
     let element_count = shape
         .iter()
@@ -218,14 +203,12 @@ fn parse_tensor_entry(key: &str, value: &Value) -> Result<TensorEntry, Inspectio
             ))
         })?;
 
-    let expected_len = element_count
-        .checked_mul(dtype_size)
-        .ok_or_else(|| {
-            InspectionError::InvalidFormat(format!(
-                "tensor entry '{}' size multiplication overflow",
-                key
-            ))
-        })?;
+    let expected_len = element_count.checked_mul(dtype_size).ok_or_else(|| {
+        InspectionError::InvalidFormat(format!(
+            "tensor entry '{}' size multiplication overflow",
+            key
+        ))
+    })?;
 
     if expected_len != end - start {
         return Err(InspectionError::InvalidFormat(format!(
@@ -279,10 +262,7 @@ fn validate_ranges(
     Ok(())
 }
 
-fn check_external_references(
-    metadata: &Value,
-    policy: &ExternalReferencePolicy,
-) -> Vec<Finding> {
+fn check_external_references(metadata: &Value, policy: &ExternalReferencePolicy) -> Vec<Finding> {
     if !policy.enabled {
         return Vec::new();
     }
@@ -373,8 +353,8 @@ fn build_compatibility(dtypes: &HashSet<String>) -> VersionCompatibility {
         "0.7.0" => vec!["0.7.0"],
         "0.6.1" => vec!["0.6.1", "0.6.2", "0.7.0"],
         _ => vec![
-            "0.4.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4", "0.4.5", "0.5.0", "0.5.1",
-            "0.5.2", "0.5.3", "0.6.0", "0.6.1", "0.6.2", "0.7.0",
+            "0.4.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4", "0.4.5", "0.5.0", "0.5.1", "0.5.2",
+            "0.5.3", "0.6.0", "0.6.1", "0.6.2", "0.7.0",
         ],
     };
 
@@ -406,9 +386,7 @@ fn sum_declared_bytes(tensors: &[TensorEntry]) -> Result<u64, InspectionError> {
             .iter()
             .try_fold(1u64, |value, dim| value.checked_mul(*dim))
             .ok_or_else(|| {
-                InspectionError::InvalidFormat(
-                    "tensor shape multiplication overflow".to_string(),
-                )
+                InspectionError::InvalidFormat("tensor shape multiplication overflow".to_string())
             })?;
 
         let byte_len = element_count

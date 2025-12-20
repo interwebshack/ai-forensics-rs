@@ -35,9 +35,9 @@ enum OutputFormat {
 fn main() -> Result<(), InspectionError> {
     let cli = Cli::parse();
     let Some(command) = cli.command else {
-        Cli::command()
-            .print_help()
-            .map_err(|error| InspectionError::Internal(format!("failed to render help: {}", error)))?;
+        Cli::command().print_help().map_err(|error| {
+            InspectionError::Internal(format!("failed to render help: {}", error))
+        })?;
         return Ok(());
     };
 
