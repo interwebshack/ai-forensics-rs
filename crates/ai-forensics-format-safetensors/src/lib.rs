@@ -257,7 +257,7 @@ fn validate_ranges(
             }
         }
 
-        let abs_start = data_start
+        data_start
             .checked_add(start)
             .ok_or_else(|| InspectionError::InvalidFormat("offset overflow".to_string()))?;
         let abs_end = data_start
