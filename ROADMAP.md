@@ -1,13 +1,118 @@
 # Roadmap
 
-- [ ] Add PlantUML C4 + dataflow/sequence diagrams in docs/architecture/ for the first inspect flow.
-- [ ] Expand Safetensors validation to include monotonic offsets (warning) and explicit header JSON structure checks (e.g., no trailing bytes).
-- [ ] Add output sanitization for control characters in CLI text/HTML output (CWE-116).
-- [ ] Add metadata path traversal checks (relative paths, separators) with severity configurable (CWE-73).
-- [ ] Enforce max header nesting depth and total declared tensor bytes (CWE-674, CWE-770, CWE-789).
-- [ ] Decide on duplicate key handling and implement canonical parsing rules (CWE-444).
-- [ ] Create a CI check that ensures every unsafe block references a CWE.
-- [ ] Align the table in `SECURITY_TRACEABILITY.md` directly with OWASP SCP checklist items.
-- [ ] Update `SECURITY_TRACEABILITY.md` and `SECURITY_TRACEABILITY.csv` for newly added CWEs.
+This roadmap is organized by phases and categories. Each checkbox is a small, testable step.
+
+## Phase 0: Project Hygiene
+- [ ] Verify workspace metadata in `Cargo.toml` (name, edition, license).
+- [ ] Confirm `AGENTS.md` matches current goals and security posture.
+- [ ] Normalize docs folder layout (`docs/architecture`, `docs/safetensor`).
+- [ ] Add a short “Open Questions” section in `README.md`.
+
+## Phase 1: Core Domain Model (TDD)
+### 1.1 Report model
+- [ ] Add `InspectionReport` summary fields (format, version compatibility, findings count).
+- [ ] Add `Finding` model for rule id, severity, and message.
+- [ ] Add `FindingSeverity` enum mapping to CLI and SARIF levels.
+- [ ] Add unit tests for `InspectionReport::has_errors`.
+
+### 1.2 Configuration model
+- [ ] Add `InspectionConfig` defaults from spec (header size, tensor count).
+- [ ] Add per-rule severity config for warnings vs. errors.
+- [ ] Add unit tests verifying default values.
+
+### 1.3 Error model
+- [ ] Add `InspectionError` variants for I/O, format, unsupported, internal.
+- [ ] Add conversion from `std::io::Error`.
+- [ ] Add tests for error display formatting.
+
+## Phase 2: Safetensors Parsing (TDD)
+### 2.1 Header and JSON parsing
+- [ ] Parse header length (u64 LE) without reading full file.
+- [ ] Validate header length > 0.
+- [ ] Validate header length <= configured max.
+- [ ] Validate header length does not exceed file size.
+- [ ] Parse header JSON as UTF-8 object.
+- [ ] Reject non-object JSON headers.
+- [ ] Reject invalid UTF-8 or invalid JSON.
+- [ ] Reject non-object `__metadata__`.
+
+### 2.2 Tensor schema validation
+- [ ] Validate each tensor entry is an object.
+- [ ] Validate `dtype` is present and allowed.
+- [ ] Validate `shape` is an array of integers.
+- [ ] Validate `data_offsets` has exactly 2 integers.
+- [ ] Validate `start < end`.
+- [ ] Validate `shape * dtype_size == data_offsets length`.
+- [ ] Reject integer overflow in any calculation.
+
+### 2.3 Range validation
+- [ ] Validate all ranges are within file bounds.
+- [ ] Validate ranges do not overlap.
+- [ ] Add optional warning if ranges are not monotonic.
+
+### 2.4 Version compatibility (capability-based)
+- [ ] Define supported dtypes per spec in a single map.
+- [ ] Derive minimum compatible version from dtype set.
+- [ ] Report compatible versions list in `InspectionReport`.
+- [ ] Add tests for `COMPLEX64` -> `0.7.0` and `U16/U32/U64` -> `0.6.1`.
+
+## Phase 3: Security Rules (CWE / OWASP)
+### 3.1 CWE-73 (external reference / path controls)
+- [ ] Detect `http://`, `https://`, `s3://` in metadata values.
+- [ ] Detect absolute paths (`/`, `C:\`, `\\server`).
+- [ ] Detect relative traversal patterns (`../`, `..\\`) and path separators.
+- [ ] Make severity configurable (warning or error).
+- [ ] Add tests for each pattern.
+
+### 3.2 CWE-116 (output encoding)
+- [ ] Add output sanitizer for control characters in text and HTML reports.
+- [ ] Add truncation policy for long metadata strings.
+- [ ] Add tests for terminal escape sequences and control chars.
+
+### 3.3 CWE-674 / CWE-770 / CWE-789 (resource limits)
+- [ ] Add max JSON nesting depth check.
+- [ ] Add max total declared tensor bytes (sum of ranges).
+- [ ] Add tests for depth/size limit triggers.
+
+### 3.4 CWE-444 (canonical parsing)
+- [ ] Decide handling of duplicate JSON keys and document policy.
+- [ ] Enforce policy in JSON parsing.
+- [ ] Add tests for ambiguous inputs.
+
+## Phase 4: CLI & Reporting
+### 4.1 CLI behavior
+- [ ] `aifx` with no args prints help.
+- [ ] `aifx inspect <file>` returns exit code based on findings.
+- [ ] Add `--output` and `--output-file` for text/json/sarif/html.
+- [ ] Add tests for CLI output selection.
+
+### 4.2 Report rendering
+- [ ] Text report includes format + min version + findings.
+- [ ] JSON report is `InspectionReport` serialized.
+- [ ] SARIF report contains tool info + findings.
+- [ ] HTML report embeds JSON and renders findings.
+- [ ] Add unit tests for rendering helpers.
+
+## Phase 5: Integration Tests
+- [ ] Add end-to-end test with valid safetensors file.
+- [ ] Add end-to-end test with invalid header length.
+- [ ] Add end-to-end test with external reference detection.
+- [ ] Add CLI integration test (spawn `aifx`).
+
+## Phase 6: Documentation & Diagrams
+- [ ] Add C4 context diagram (PlantUML).
+- [ ] Add C4 container diagram (PlantUML).
+- [ ] Add C4 component diagram for Safetensors flow (PlantUML).
+- [ ] Add dataflow diagram for inspect path.
+- [ ] Add sequence diagram for inspect happy path.
+- [ ] Add sequence diagram for inspect unhappy path (parse error).
+- [ ] Add README section describing supported formats and versioning.
+- [ ] Update `docs/SECURITY.md` with implemented rules and CWE links.
+- [ ] Update `SECURITY_TRACEABILITY.md` and `SECURITY_CWE_TRACEABILITY.csv`.
 - [ ] Generate OWASP SCP + CWE + Code mapping tables.
-- [ ] Add CLI end-to-end tests (spawn aifx).
+
+## Phase 7: CI & Quality Gates
+- [ ] Add CI step: `cargo fmt --check`.
+- [ ] Add CI step: `cargo clippy --all-targets --all-features`.
+- [ ] Add CI step: `cargo test`.
+- [ ] Add CI step: check every `unsafe` block has CWE reference.
