@@ -1,0 +1,27 @@
+[package]
+name = "ai-forensics"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+
+[dependencies]
+ai-forensics-core = { path = "crates/ai-forensics-core" }
+ai-forensics-format-registry = { path = "crates/ai-forensics-format-registry" }
+
+[dev-dependencies]
+serde_json = "1"
+tempfile = "3"
+
+[workspace]
+members = [
+  "crates/ai-forensics-core",
+  "crates/ai-forensics-format-safetensors",
+  "crates/ai-forensics-format-registry",
+  "crates/ai-forensics-cli",
+  "crates/ai-forensics-gui",
+]
+resolver = "2"
+
+[workspace.package]
+edition = "2021"
+license = "MIT"

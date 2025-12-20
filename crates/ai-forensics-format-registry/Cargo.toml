@@ -1,0 +1,11 @@
+[package]
+name = "ai-forensics-format-registry"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ai-forensics-core = { path = "../ai-forensics-core" }
+ai-forensics-format-safetensors = { path = "../ai-forensics-format-safetensors" }
+
+[lib]
+path = "src/lib.rs"

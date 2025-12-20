@@ -1,0 +1,10 @@
+[package]
+name = "ai-forensics-gui"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+ai-forensics-core = { path = "../ai-forensics-core" }
+
+[lib]
+path = "src/lib.rs"
