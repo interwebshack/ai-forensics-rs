@@ -96,6 +96,8 @@ pub fn inspect_path(
 
     validate_ranges(&tensors, header_end, file_len)?;
 
+    let total_declared_bytes = sum_declared_bytes(&tensors)?;
+
     let mut findings = Vec::new();
     if let Some(metadata) = metadata_value {
         findings.extend(check_external_references(
@@ -109,6 +111,7 @@ pub fn inspect_path(
     Ok(InspectionReport {
         format: "safetensors".to_string(),
         compatibility,
+        total_declared_bytes,
         findings,
     })
 }
@@ -383,4 +386,37 @@ fn build_compatibility(dtypes: &HashSet<String>) -> VersionCompatibility {
             .map(|version| version.to_string())
             .collect(),
     }
+}
+
+fn sum_declared_bytes(tensors: &[TensorEntry]) -> Result<u64, InspectionError> {
+    let dtype_sizes = dtype_size_map();
+    tensors.iter().try_fold(0u64, |acc, tensor| {
+        let dtype_size = dtype_sizes
+            .get(tensor.dtype.as_str())
+            .copied()
+            .ok_or_else(|| {
+                InspectionError::InvalidFormat(format!(
+                    "tensor dtype '{}' is not supported",
+                    tensor.dtype
+                ))
+            })?;
+
+        let element_count = tensor
+            .shape
+            .iter()
+            .try_fold(1u64, |value, dim| value.checked_mul(*dim))
+            .ok_or_else(|| {
+                InspectionError::InvalidFormat(
+                    "tensor shape multiplication overflow".to_string(),
+                )
+            })?;
+
+        let byte_len = element_count
+            .checked_mul(dtype_size)
+            .ok_or_else(|| InspectionError::InvalidFormat("tensor size overflow".to_string()))?;
+
+        acc.checked_add(byte_len).ok_or_else(|| {
+            InspectionError::InvalidFormat("total declared bytes overflow".to_string())
+        })
+    })
 }

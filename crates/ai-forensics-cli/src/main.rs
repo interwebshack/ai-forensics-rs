@@ -80,6 +80,10 @@ fn render_text(report: &ai_forensics_core::InspectionReport) -> String {
         "Minimum version: {}\n",
         report.compatibility.min_version
     ));
+    output.push_str(&format!(
+        "Total declared bytes: {}\n",
+        report.total_declared_bytes
+    ));
     output.push_str("Findings:\n");
     if report.findings.is_empty() {
         output.push_str("- none\n");
@@ -133,8 +137,11 @@ fn render_html(report: &ai_forensics_core::InspectionReport) -> Result<String, I
         .map_err(|error| InspectionError::Internal(error.to_string()))?;
 
     Ok(format!(
-        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>AI Forensics Report</title>\n<style>\nbody{{font-family:Arial, sans-serif; margin:2rem;}}\nheader{{margin-bottom:1rem;}}\n.badge{{display:inline-block; padding:0.2rem 0.5rem; border-radius:0.25rem; background:#333; color:#fff;}}\n.finding{{border:1px solid #ccc; padding:0.5rem; margin:0.5rem 0;}}\n</style>\n</head>\n<body>\n<header><h1>AI Forensics Report</h1></header>\n<section>\n<p><strong>Format:</strong> {}</p>\n<p><strong>Minimum version:</strong> {}</p>\n</section>\n<section>\n<h2>Findings</h2>\n<div id=\"findings\"></div>\n</section>\n<script>\nconst report = {};\nconst container = document.getElementById('findings');\nif (!report.findings || report.findings.length === 0) {{\n  container.innerHTML = '<p>No findings.</p>';\n}} else {{\n  report.findings.forEach(f => {{\n    const div = document.createElement('div');\n    div.className = 'finding';\n    div.innerHTML = `<div><span class=\"badge\">${f.severity}</span> <strong>${f.code}</strong></div><div>${f.message}</div>`;\n    container.appendChild(div);\n  }});\n}}\n</script>\n</body>\n</html>",
-        report.format, report.compatibility.min_version, json
+        "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n<meta charset=\"utf-8\">\n<title>AI Forensics Report</title>\n<style>\nbody{{font-family:Arial, sans-serif; margin:2rem;}}\nheader{{margin-bottom:1rem;}}\n.badge{{display:inline-block; padding:0.2rem 0.5rem; border-radius:0.25rem; background:#333; color:#fff;}}\n.finding{{border:1px solid #ccc; padding:0.5rem; margin:0.5rem 0;}}\n</style>\n</head>\n<body>\n<header><h1>AI Forensics Report</h1></header>\n<section>\n<p><strong>Format:</strong> {}</p>\n<p><strong>Minimum version:</strong> {}</p>\n<p><strong>Total declared bytes:</strong> {}</p>\n</section>\n<section>\n<h2>Findings</h2>\n<div id=\"findings\"></div>\n</section>\n<script>\nconst report = {};\nconst container = document.getElementById('findings');\nif (!report.findings || report.findings.length === 0) {{\n  container.innerHTML = '<p>No findings.</p>';\n}} else {{\n  report.findings.forEach(f => {{\n    const div = document.createElement('div');\n    div.className = 'finding';\n    div.innerHTML = `<div><span class=\"badge\">${f.severity}</span> <strong>${f.code}</strong></div><div>${f.message}</div>`;\n    container.appendChild(div);\n  }});\n}}\n</script>\n</body>\n</html>",
+        report.format,
+        report.compatibility.min_version,
+        report.total_declared_bytes,
+        json
     ))
 }
 

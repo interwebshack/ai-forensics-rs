@@ -27,6 +27,7 @@ fn valid_file_passes() {
 
     let report = inspect_path(file.path(), &InspectionConfig::default()).expect("inspect");
     assert!(!report.has_errors());
+    assert_eq!(report.total_declared_bytes, 4);
 }
 
 #[test]
@@ -67,6 +68,7 @@ fn complex64_sets_min_version() {
 
     let report = inspect_path(file.path(), &InspectionConfig::default()).expect("inspect");
     assert_eq!(report.compatibility.min_version, "0.7.0");
+    assert_eq!(report.total_declared_bytes, 8);
 }
 
 #[test]

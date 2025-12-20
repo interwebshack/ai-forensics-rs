@@ -3,6 +3,16 @@
 version = 4
 
 [[package]]
+name = "ai-forensics"
+version = "0.1.0"
+dependencies = [
+ "ai-forensics-core",
+ "ai-forensics-format-registry",
+ "serde_json",
+ "tempfile",
+]
+
+[[package]]
 name = "ai-forensics-cli"
 version = "0.1.0"
 dependencies = [

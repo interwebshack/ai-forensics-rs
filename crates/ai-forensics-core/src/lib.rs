@@ -26,6 +26,7 @@ pub struct VersionCompatibility {
 pub struct InspectionReport {
     pub format: String,
     pub compatibility: VersionCompatibility,
+    pub total_declared_bytes: u64,
     pub findings: Vec<Finding>,
 }
 

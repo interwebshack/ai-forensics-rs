@@ -27,4 +27,5 @@ fn end_to_end_inspect_works() {
     let report = ai_forensics::inspect_path(file.path(), &InspectionConfig::default())
         .expect("inspect");
     assert_eq!(report.format, "safetensors");
+    assert_eq!(report.total_declared_bytes, 4);
 }
