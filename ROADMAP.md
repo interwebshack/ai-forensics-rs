@@ -83,6 +83,8 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 ### 4.1 CLI behavior
 - [ ] `aifx` with no args prints help.
 - [ ] `aifx inspect <file>` returns exit code based on findings.
+- [ ] Add user-friendly error messages for missing files and invalid formats.
+- [ ] Add verbose logging support with structured logs (no print statements).
 - [ ] Add `--output` and `--output-file` for text/json/sarif/html.
 - [ ] Add tests for CLI output selection.
 

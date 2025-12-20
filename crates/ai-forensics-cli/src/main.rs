@@ -4,12 +4,16 @@ use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use std::fs;
 use std::io::{self, Write};
 use std::path::PathBuf;
+use tracing::{debug, error, info};
+use tracing_subscriber::EnvFilter;
 
 #[derive(Parser)]
 #[command(name = "aifx", version, about = "AI Forensics CLI")]
 struct Cli {
     #[command(subcommand)]
     command: Option<Commands>,
+    #[arg(short, long, action = clap::ArgAction::SetTrue)]
+    verbose: bool,
 }
 
 #[derive(Subcommand)]
@@ -32,12 +36,21 @@ enum OutputFormat {
     Html,
 }
 
-fn main() -> Result<(), InspectionError> {
+fn main() {
     let cli = Cli::parse();
+    init_tracing(cli.verbose);
+
+    if let Err(error) = run(cli) {
+        render_cli_error(&error);
+        std::process::exit(exit_code_for(&error));
+    }
+}
+
+fn run(cli: Cli) -> Result<(), InspectionError> {
     let Some(command) = cli.command else {
-        Cli::command().print_help().map_err(|error| {
-            InspectionError::Internal(format!("failed to render help: {}", error))
-        })?;
+        Cli::command()
+            .print_help()
+            .map_err(|error| InspectionError::Internal(format!("failed to render help: {}", error)))?;
         return Ok(());
     };
 
@@ -47,6 +60,8 @@ fn main() -> Result<(), InspectionError> {
             output,
             output_file,
         } => {
+            info!("inspect command invoked");
+            debug!("input path: {}", file.display());
             let report = inspect_path(&file, &InspectionConfig::default())?;
             let rendered = render_report(&report, output)?;
             write_output(&rendered, output_file)?;
@@ -148,13 +163,11 @@ fn render_html(report: &ai_forensics_core::InspectionReport) -> Result<String, I
 fn write_output(content: &str, path: Option<PathBuf>) -> Result<(), InspectionError> {
     match path {
         Some(path) => {
-            fs::write(path, content).map_err(|error| InspectionError::Io(error.to_string()))?;
+            fs::write(path, content).map_err(InspectionError::Io)?;
         }
         None => {
             let mut stdout = io::stdout();
-            stdout
-                .write_all(content.as_bytes())
-                .map_err(|error| InspectionError::Io(error.to_string()))?;
+            stdout.write_all(content.as_bytes()).map_err(InspectionError::Io)?;
         }
     }
 
@@ -174,5 +187,44 @@ fn severity_to_sarif(severity: &ai_forensics_core::FindingSeverity) -> &'static 
         ai_forensics_core::FindingSeverity::Info => "note",
         ai_forensics_core::FindingSeverity::Warning => "warning",
         ai_forensics_core::FindingSeverity::Error => "error",
+    }
+}
+
+fn init_tracing(verbose: bool) {
+    let filter = if verbose { "info" } else { "warn" };
+    let subscriber = tracing_subscriber::fmt()
+        .with_env_filter(EnvFilter::new(filter))
+        .finish();
+    let _ = tracing::subscriber::set_global_default(subscriber);
+}
+
+fn render_cli_error(error: &InspectionError) {
+    match error {
+        InspectionError::Io(io_error) if io_error.kind() == io::ErrorKind::NotFound => {
+            eprintln!("error: file not found");
+        }
+        InspectionError::Io(io_error) => {
+            eprintln!("error: {}", io_error);
+        }
+        InspectionError::InvalidFormat(message) => {
+            eprintln!("error: invalid format: {}", message);
+        }
+        InspectionError::Unsupported(message) => {
+            eprintln!("error: unsupported: {}", message);
+        }
+        InspectionError::Internal(message) => {
+            eprintln!("error: internal: {}", message);
+        }
+    }
+
+    error!("inspect failed: {}", error);
+}
+
+fn exit_code_for(error: &InspectionError) -> i32 {
+    match error {
+        InspectionError::InvalidFormat(_) => 2,
+        InspectionError::Unsupported(_) => 3,
+        InspectionError::Io(_) => 4,
+        InspectionError::Internal(_) => 5,
     }
 }

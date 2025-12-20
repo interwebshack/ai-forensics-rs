@@ -72,7 +72,7 @@ impl Default for InspectionConfig {
 
 #[derive(Debug)]
 pub enum InspectionError {
-    Io(String),
+    Io(std::io::Error),
     InvalidFormat(String),
     Unsupported(String),
     Internal(String),
@@ -81,8 +81,8 @@ pub enum InspectionError {
 impl fmt::Display for InspectionError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
-            InspectionError::Io(message)
-            | InspectionError::InvalidFormat(message)
+            InspectionError::Io(error) => write!(f, "{}", error),
+            InspectionError::InvalidFormat(message)
             | InspectionError::Unsupported(message)
             | InspectionError::Internal(message) => write!(f, "{}", message),
         }
@@ -93,7 +93,7 @@ impl std::error::Error for InspectionError {}
 
 impl From<std::io::Error> for InspectionError {
     fn from(error: std::io::Error) -> Self {
-        InspectionError::Io(error.to_string())
+        InspectionError::Io(error)
     }
 }
 
