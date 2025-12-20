@@ -9,12 +9,8 @@ This project implements a **SafeTensors inspection and analysis tool** designed 
 
 This tool is intended for **inspection, validation, and analysis only**. It is not designed for training, inference, or execution of model code.
 
----
-
 ## References
 *  OWASP Secure Coding Practices (SCP) checklist
-
----
 
 ## Threat Model  
 
@@ -33,15 +29,11 @@ This tool is intended for **inspection, validation, and analysis only**. It is n
 * Protection against malicious model behavior during inference
 * Sandboxing or execution isolation (no execution occurs)
 
----
-
 ### Secure Design Principles
 * **Fail closed**: Invalid or ambiguous files are rejected
 * **Capability-based compatibility**: Files are accepted based on supported format features, not declared version
 * **Minimal attack surface**: No dynamic loading, code execution, or reflection
 * **Defensive parsing**: All offsets, sizes, and counts are validated before use
-
----
 
 ## SafeTensors Security Rules
 
@@ -55,8 +47,6 @@ These rules enforce the SafeTensors file format as documented in the project spe
 * Validate that `shape × dtype_size == data_offsets length`
 * Enforce little-endian interpretation of numeric data
 
----
-
 ## Security-Driven Validation (Abuse Resistance)
 
 These rules address malicious or adversarial inputs beyond basic correctness.
@@ -67,16 +57,12 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 * Avoid allocations proportional to attacker-controlled sizes
 * Restrict or encapsulate any use of `unsafe` code
 
----
-
 ## Trust Model Limitations
 
 * SafeTensors ensures **structural safety**, not **data trustworthiness**
 * Metadata is treated as **untrusted and advisory only**
 * The tool does not infer intent, safety, or correctness of model behavior
 * Hashing is provided for integrity checking, not trust establishment
-
----
 
 ## CWE mapping
 
@@ -371,8 +357,6 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 
 > Not applicable — the tool performs no execution, evaluation, or authentication.
 
----
-
 ## Secure Development Practices
 
 * Prefer safe Rust constructs; minimize and isolate `unsafe`
@@ -381,8 +365,6 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 * Code is structured to support fuzzing and property testing
 * Security-relevant behavior is documented and auditable
 
----
-
 ## Reporting Security Issues
 
 Security issues should be reported via the project’s designated security contact or disclosure process. Reports should include:
@@ -390,8 +372,6 @@ Security issues should be reported via the project’s designated security conta
 * Affected version or commit
 * Reproduction steps or sample file (if possible)
 * Observed vs expected behavior
-
----
 
 ## Summary
 
