@@ -1,6 +1,6 @@
 use ai_forensics_core::{InspectionConfig, InspectionError};
 use ai_forensics_format_registry::inspect_path;
-use clap::{Parser, Subcommand, ValueEnum};
+use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use std::fs;
 use std::io::{self, Write};
 use std::path::PathBuf;
