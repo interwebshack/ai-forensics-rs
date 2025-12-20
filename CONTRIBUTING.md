@@ -41,3 +41,6 @@ cargo clippy --all-targets --all-features
 ## Security alignment
 - See `docs/SECURITY.md` for the security model and CWE/OWASP mappings.
 - See `docs/SECURITY_TRACEABILITY.md` and `docs/SECURITY_CWE_TRACEABILITY.csv` for traceability.
+
+## Requirements
+- See `docs/requirements/cli_safetensors_requirements.md` for system requirements.
