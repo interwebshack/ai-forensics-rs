@@ -349,14 +349,14 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 
 ### CWEs Not covered in the design
 
-❌ **CWE-78 / CWE-94** — Command or Code Injection
-❌ **CWE-79** — XSS
-❌ **CWE-89** — SQL Injection
-❌ **CWE-306 / CWE-287** — Authentication / Authorization
-❌ **CWE-22** — Path Traversal (already covered via CWE-73, don’t duplicate)
-
-> Not applicable — the tool performs no execution, evaluation, or authentication.
-
+❌ **CWE-78 / CWE-94** — Command or Code Injection  
+❌ **CWE-79** — XSS  
+❌ **CWE-89** — SQL Injection  
+❌ **CWE-306 / CWE-287** — Authentication / Authorization  
+❌ **CWE-22** — Path Traversal (already covered via CWE-73, don’t duplicate)  
+  
+> Not applicable — the tool performs no execution, evaluation, or authentication.  
+  
 ## Secure Development Practices
 
 * Prefer safe Rust constructs; minimize and isolate `unsafe`
