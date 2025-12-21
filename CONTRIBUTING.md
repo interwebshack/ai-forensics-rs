@@ -5,6 +5,7 @@ This project uses Rust 2021 and a Cargo workspace. Development follows TDD with 
 
 ## Prerequisites
 - Rust toolchain (stable), installed via rustup
+- Verify the pinned toolchain: `rustup show` (install if missing with `rustup toolchain install 1.91.1`)
 
 ## Common commands
 
@@ -36,6 +37,27 @@ cargo fmt
 Lint code:
 ```bash
 cargo clippy --all-targets --all-features
+```
+
+
+## Coverage (local)
+
+Coverage uses `cargo-llvm-cov`. The `llvm-tools-preview` component is included in
+`rust-toolchain.toml` so it is installed automatically when you install the toolchain.
+
+Install the coverage tool:
+```bash
+cargo install cargo-llvm-cov
+```
+
+Generate coverage (LCOV):
+```bash
+cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
+```
+
+Generate an HTML report:
+```bash
+cargo llvm-cov --all-features --workspace --html
 ```
 
 ## Viewing CodeQL Security Scan Results

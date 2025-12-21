@@ -9,6 +9,16 @@ This project implements a **SafeTensors inspection and analysis tool** designed 
 
 This tool is intended for **inspection, validation, and analysis only**. It is not designed for training, inference, or execution of model code.
 
+
+## CI Secrets (SonarCloud)
+
+The CI pipeline uses SonarCloud for coverage and security scanning. Configure these
+repository secrets in GitHub:
+
+- `SONAR_TOKEN`: SonarCloud token with analysis permissions.
+- `SONAR_PROJECT_KEY`: SonarCloud project key for this repository.
+- `SONAR_ORGANIZATION`: SonarCloud organization key.
+
 ## References
 *  OWASP Secure Coding Practices (SCP) checklist
 
