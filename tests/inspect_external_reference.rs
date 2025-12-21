@@ -4,7 +4,7 @@ use std::io::Write;
 
 fn write_safetensors(header: &str, data_len: usize) -> tempfile::NamedTempFile {
     let mut file = tempfile::NamedTempFile::new().expect("tempfile");
-    let header_len = header.as_bytes().len() as u64;
+    let header_len = header.len() as u64;
     file.write_all(&header_len.to_le_bytes()).expect("write");
     file.write_all(header.as_bytes()).expect("write");
     file.write_all(&vec![0u8; data_len]).expect("write");
