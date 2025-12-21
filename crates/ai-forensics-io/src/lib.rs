@@ -3,13 +3,17 @@ use std::fs::File;
 use std::io::{Read, Seek};
 use std::path::{Path, PathBuf};
 
+pub trait ReadSeek: Read + Seek {}
+
+impl<T> ReadSeek for T where T: Read + Seek {}
+
 pub struct ModelHandle {
-    pub reader: Box<dyn Read + Seek>,
+    pub reader: Box<dyn ReadSeek>,
     pub len: u64,
 }
 
 pub trait ModelSource {
-    fn display_name(&self) -> &str;
+    fn display_name(&self) -> String;
     fn open(&self) -> Result<ModelHandle, InspectionError>;
 }
 
@@ -27,8 +31,8 @@ impl LocalFileSource {
 }
 
 impl ModelSource for LocalFileSource {
-    fn display_name(&self) -> &str {
-        self.path.to_string_lossy().as_ref()
+    fn display_name(&self) -> String {
+        self.path.to_string_lossy().into_owned()
     }
 
     fn open(&self) -> Result<ModelHandle, InspectionError> {
