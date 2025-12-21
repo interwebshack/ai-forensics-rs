@@ -13,9 +13,29 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
+
       - name: cargo fmt --check
         run: cargo fmt --check
+
+  clippy:
+    name: Clippy lint
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: cargo clippy
+        run: cargo clippy --all-targets --all-features -- -D warnings
+        # `--all-targets` → lints tests, benches, and examples
+        # `--all-features` → ensures feature-gated code is checked
+        # `-D warnings` → fails CI on any Clippy warning (forces cleanup)
