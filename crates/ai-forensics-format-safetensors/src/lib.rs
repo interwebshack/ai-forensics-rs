@@ -1,11 +1,13 @@
 use ai_forensics_core::{
-    ExternalReferencePolicy, Finding, InspectionConfig, InspectionError, InspectionReport,
-    VersionCompatibility,
+    AddressCoverage, AddressRange, ExternalReferencePolicy, Finding, InspectionConfig,
+    InspectionError, InspectionOptions, InspectionReport, SafetensorsContents, TensorMetadata,
+    TreeNode, VersionCompatibility,
 };
-use ai_forensics_io::ModelSource;
+use ai_forensics_io::{ModelSource, ReadSeek};
+use base64::Engine;
 use serde_json::Value;
-use std::collections::{HashMap, HashSet};
-use std::io::Read;
+use std::collections::{BTreeMap, HashMap, HashSet};
+use std::io::{Read, Seek, SeekFrom};
 
 pub const FINDING_EXTERNAL_REFERENCE: &str = "SAFETENSORS_EXTERNAL_REFERENCE";
 
@@ -20,6 +22,7 @@ struct TensorEntry {
 pub fn inspect_source(
     source: &dyn ModelSource,
     config: &InspectionConfig,
+    options: &InspectionOptions,
 ) -> Result<InspectionReport, InspectionError> {
     let handle = source.open()?;
     let file_len = handle.len;
@@ -69,6 +72,8 @@ pub fn inspect_source(
     let mut tensors = Vec::new();
     let mut dtypes_used = HashSet::new();
     let mut metadata_value: Option<Value> = None;
+    let mut tensor_metadata = Vec::new();
+    let mut tensor_names = Vec::new();
 
     for (key, value) in header_obj {
         if key == "__metadata__" {
@@ -83,6 +88,16 @@ pub fn inspect_source(
 
         let entry = parse_tensor_entry(key, value)?;
         dtypes_used.insert(entry.dtype.clone());
+        tensor_names.push(key.to_string());
+        tensor_metadata.push(TensorMetadata {
+            name: key.to_string(),
+            dtype: entry.dtype.clone(),
+            shape: entry.shape.clone(),
+            data_offsets: [entry.start, entry.end],
+            byte_len: entry.end - entry.start,
+            bytes: None,
+            truncated: None,
+        });
         tensors.push(entry);
     }
 
@@ -108,10 +123,46 @@ pub fn inspect_source(
 
     let compatibility = build_compatibility(&dtypes_used);
 
+    let mut contents = None;
+    let mut coverage = None;
+    let mut tree = None;
+
+    if options.include_contents {
+        if options.include_bytes {
+            attach_tensor_bytes(
+                reader.as_mut(),
+                header_end,
+                options,
+                &mut tensor_metadata,
+            )?;
+        }
+
+        contents = Some(SafetensorsContents {
+            header: header_json.clone(),
+            tensors: tensor_metadata,
+        });
+    }
+
+    if options.include_tree {
+        tree = Some(build_tree(&tensor_names));
+    }
+
+    if options.include_coverage {
+        coverage = Some(build_coverage(
+            header_end,
+            file_len,
+            &tensors,
+            &tensor_names,
+        ));
+    }
+
     Ok(InspectionReport {
         format: "safetensors".to_string(),
         compatibility,
         total_declared_bytes,
+        contents,
+        coverage,
+        tree,
         findings,
     })
 }
@@ -400,4 +451,180 @@ fn sum_declared_bytes(tensors: &[TensorEntry]) -> Result<u64, InspectionError> {
             InspectionError::InvalidFormat("total declared bytes overflow".to_string())
         })
     })
+}
+
+fn attach_tensor_bytes(
+    reader: &mut dyn ReadSeek,
+    data_start: u64,
+    options: &InspectionOptions,
+    metadata: &mut [TensorMetadata],
+) -> Result<(), InspectionError> {
+    let mut total_read: usize = 0;
+    for tensor in metadata {
+        let len_u64 = tensor.byte_len;
+        let len_usize = usize::try_from(len_u64).map_err(|_| {
+            InspectionError::InvalidFormat("tensor byte length exceeds platform limit".to_string())
+        })?;
+
+        if total_read >= options.max_total_bytes {
+            tensor.truncated = Some(true);
+            continue;
+        }
+
+        let remaining_total = options.max_total_bytes - total_read;
+        let mut max_bytes = options.max_bytes_per_tensor;
+        if remaining_total < max_bytes {
+            max_bytes = remaining_total;
+        }
+
+        let read_len = len_usize.min(max_bytes);
+        let truncated = read_len < len_usize;
+
+        let abs_start = data_start
+            .checked_add(tensor.data_offsets[0])
+            .ok_or_else(|| InspectionError::InvalidFormat("offset overflow".to_string()))?;
+
+        reader
+            .seek(SeekFrom::Start(abs_start))
+            .map_err(InspectionError::Io)?;
+
+        let mut buffer = vec![0u8; read_len];
+        reader.read_exact(&mut buffer)?;
+
+        let encoded = match options.bytes_format {
+            ai_forensics_core::BytesFormat::Hex => hex_encode(&buffer),
+            ai_forensics_core::BytesFormat::Base64 => {
+                base64::engine::general_purpose::STANDARD.encode(&buffer)
+            }
+        };
+
+        tensor.bytes = Some(encoded);
+        if truncated {
+            tensor.truncated = Some(true);
+        }
+
+        total_read = total_read.saturating_add(read_len);
+    }
+
+    Ok(())
+}
+
+fn hex_encode(bytes: &[u8]) -> String {
+    let mut output = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        output.push_str(&format!("{:02x}", byte));
+    }
+    output
+}
+
+fn build_tree(names: &[String]) -> Vec<TreeNode> {
+    let mut root: BTreeMap<String, Node> = BTreeMap::new();
+    for name in names {
+        let parts: Vec<&str> = name.split('.').collect();
+        let mut current = &mut root;
+        let mut prefix = String::new();
+        for (idx, part) in parts.iter().enumerate() {
+            if idx > 0 {
+                prefix.push('.');
+            }
+            prefix.push_str(part);
+            let node = current.entry(prefix.clone()).or_insert_with(Node::default);
+            node.count += 1;
+            current = &mut node.children;
+        }
+    }
+
+    root.into_iter()
+        .map(|(name, node)| node.into_tree(name))
+        .collect()
+}
+
+#[derive(Default)]
+struct Node {
+    count: usize,
+    children: BTreeMap<String, Node>,
+}
+
+impl Node {
+    fn into_tree(self, name: String) -> TreeNode {
+        let children = self
+            .children
+            .into_iter()
+            .map(|(child_name, node)| node.into_tree(child_name))
+            .collect();
+        TreeNode {
+            name,
+            count: self.count,
+            children,
+        }
+    }
+}
+
+fn build_coverage(
+    header_end: u64,
+    file_len: u64,
+    tensors: &[TensorEntry],
+    names: &[String],
+) -> AddressCoverage {
+    let mut ranges = Vec::new();
+    ranges.push(AddressRange {
+        name: "header".to_string(),
+        start: 0,
+        end: header_end,
+    });
+
+    for (tensor, name) in tensors.iter().zip(names.iter()) {
+        let start = header_end.saturating_add(tensor.start);
+        let end = header_end.saturating_add(tensor.end);
+        ranges.push(AddressRange {
+            name: name.clone(),
+            start,
+            end,
+        });
+    }
+
+    ranges.sort_by_key(|range| range.start);
+    let mut gaps = Vec::new();
+    let mut overlaps = false;
+    let mut covered_bytes = 0u64;
+    let mut cursor = 0u64;
+
+    for range in &ranges {
+        if range.start > cursor {
+            gaps.push(AddressRange {
+                name: "gap".to_string(),
+                start: cursor,
+                end: range.start,
+            });
+            covered_bytes = covered_bytes.saturating_add(range.end - range.start);
+            cursor = range.end;
+        } else {
+            if range.start < cursor {
+                overlaps = true;
+            }
+            if range.end > cursor {
+                covered_bytes = covered_bytes.saturating_add(range.end - cursor);
+                cursor = range.end;
+            }
+        }
+    }
+
+    if cursor < file_len {
+        gaps.push(AddressRange {
+            name: "gap".to_string(),
+            start: cursor,
+            end: file_len,
+        });
+    }
+
+    let full_coverage = gaps.is_empty() && !overlaps && cursor >= file_len;
+
+    AddressCoverage {
+        file_len,
+        covered_bytes,
+        full_coverage,
+        ranges,
+        gaps,
+        overlaps,
+    }
 }

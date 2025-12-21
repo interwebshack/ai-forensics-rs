@@ -6,6 +6,7 @@ edition = "2021"
 [dependencies]
 ai-forensics-core = { path = "../ai-forensics-core" }
 ai-forensics-io = { path = "../ai-forensics-io" }
+base64 = "0.22"
 serde_json = "1"
 
 [dev-dependencies]

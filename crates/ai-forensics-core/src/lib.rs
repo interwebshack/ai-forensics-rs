@@ -22,11 +22,17 @@ pub struct VersionCompatibility {
     pub compatible_versions: Vec<String>,
 }
 
-#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+#[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct InspectionReport {
     pub format: String,
     pub compatibility: VersionCompatibility,
     pub total_declared_bytes: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub contents: Option<SafetensorsContents>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub coverage: Option<AddressCoverage>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tree: Option<Vec<TreeNode>>,
     pub findings: Vec<Finding>,
 }
 
@@ -70,6 +76,81 @@ impl Default for InspectionConfig {
     }
 }
 
+#[derive(Debug, Clone)]
+pub struct InspectionOptions {
+    pub include_contents: bool,
+    pub include_bytes: bool,
+    pub include_tree: bool,
+    pub include_coverage: bool,
+    pub bytes_format: BytesFormat,
+    pub max_bytes_per_tensor: usize,
+    pub max_total_bytes: usize,
+}
+
+impl Default for InspectionOptions {
+    fn default() -> Self {
+        Self {
+            include_contents: false,
+            include_bytes: false,
+            include_tree: false,
+            include_coverage: false,
+            bytes_format: BytesFormat::Hex,
+            max_bytes_per_tensor: 4096,
+            max_total_bytes: 65536,
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, Serialize, PartialEq, Eq)]
+#[serde(rename_all = "lowercase")]
+pub enum BytesFormat {
+    Hex,
+    Base64,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct TensorMetadata {
+    pub name: String,
+    pub dtype: String,
+    pub shape: Vec<u64>,
+    pub data_offsets: [u64; 2],
+    pub byte_len: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub bytes: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub truncated: Option<bool>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct SafetensorsContents {
+    pub header: serde_json::Value,
+    pub tensors: Vec<TensorMetadata>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct AddressRange {
+    pub name: String,
+    pub start: u64,
+    pub end: u64,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct AddressCoverage {
+    pub file_len: u64,
+    pub covered_bytes: u64,
+    pub full_coverage: bool,
+    pub ranges: Vec<AddressRange>,
+    pub gaps: Vec<AddressRange>,
+    pub overlaps: bool,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct TreeNode {
+    pub name: String,
+    pub count: usize,
+    pub children: Vec<TreeNode>,
+}
+
 #[derive(Debug)]
 pub enum InspectionError {
     Io(std::io::Error),
@@ -102,5 +183,6 @@ pub trait FormatInspector {
         &self,
         path: &std::path::Path,
         config: &InspectionConfig,
+        options: &InspectionOptions,
     ) -> Result<InspectionReport, InspectionError>;
 }

@@ -1,4 +1,4 @@
-use ai_forensics_core::InspectionConfig;
+use ai_forensics_core::{InspectionConfig, InspectionOptions};
 use ai_forensics_format_safetensors::{inspect_source, FINDING_EXTERNAL_REFERENCE};
 use ai_forensics_io::LocalFileSource;
 use serde_json::json;
@@ -27,7 +27,8 @@ fn valid_file_passes() {
     let file = write_safetensors(&header_text, 4);
 
     let source = LocalFileSource::new(file.path());
-    let report = inspect_source(&source, &InspectionConfig::default()).expect("inspect");
+    let options = InspectionOptions::default();
+    let report = inspect_source(&source, &InspectionConfig::default(), &options).expect("inspect");
     assert!(!report.has_errors());
     assert_eq!(report.total_declared_bytes, 4);
 }
@@ -49,7 +50,8 @@ fn metadata_external_reference_is_flagged() {
     let file = write_safetensors(&header_text, 4);
 
     let source = LocalFileSource::new(file.path());
-    let report = inspect_source(&source, &InspectionConfig::default()).expect("inspect");
+    let options = InspectionOptions::default();
+    let report = inspect_source(&source, &InspectionConfig::default(), &options).expect("inspect");
     assert!(report
         .findings
         .iter()
@@ -70,9 +72,59 @@ fn complex64_sets_min_version() {
     let file = write_safetensors(&header_text, 8);
 
     let source = LocalFileSource::new(file.path());
-    let report = inspect_source(&source, &InspectionConfig::default()).expect("inspect");
+    let options = InspectionOptions::default();
+    let report = inspect_source(&source, &InspectionConfig::default(), &options).expect("inspect");
     assert_eq!(report.compatibility.min_version, "0.7.0");
     assert_eq!(report.total_declared_bytes, 8);
+}
+
+#[test]
+fn include_contents_exposes_header_and_metadata() {
+    let header = json!({
+        "tensor": {
+            "dtype": "F32",
+            "shape": [1, 2],
+            "data_offsets": [0, 8]
+        },
+        "__metadata__": {
+            "format": "pt"
+        }
+    });
+
+    let header_text = header.to_string();
+    let file = write_safetensors(&header_text, 8);
+    let source = LocalFileSource::new(file.path());
+
+    let mut options = InspectionOptions::default();
+    options.include_contents = true;
+
+    let report = inspect_source(&source, &InspectionConfig::default(), &options).expect("inspect");
+    let contents = report.contents.expect("contents");
+    assert_eq!(contents.tensors.len(), 1);
+    assert_eq!(contents.tensors[0].name, "tensor");
+}
+
+#[test]
+fn include_coverage_reports_ranges() {
+    let header = json!({
+        "tensor": {
+            "dtype": "F32",
+            "shape": [1],
+            "data_offsets": [0, 4]
+        }
+    });
+
+    let header_text = header.to_string();
+    let file = write_safetensors(&header_text, 4);
+    let source = LocalFileSource::new(file.path());
+
+    let mut options = InspectionOptions::default();
+    options.include_coverage = true;
+
+    let report = inspect_source(&source, &InspectionConfig::default(), &options).expect("inspect");
+    let coverage = report.coverage.expect("coverage");
+    assert!(coverage.full_coverage);
+    assert_eq!(coverage.ranges.len(), 2);
 }
 
 #[test]
@@ -81,7 +133,8 @@ fn zero_header_length_is_invalid() {
     file.write_all(&0u64.to_le_bytes()).expect("write");
 
     let source = LocalFileSource::new(file.path());
-    let error = inspect_source(&source, &InspectionConfig::default()).unwrap_err();
+    let options = InspectionOptions::default();
+    let error = inspect_source(&source, &InspectionConfig::default(), &options).unwrap_err();
     match error {
         ai_forensics_core::InspectionError::InvalidFormat(_) => {}
         other => panic!("expected invalid format, got {other:?}"),

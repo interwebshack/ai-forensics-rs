@@ -10,6 +10,9 @@ fn report_detects_errors() {
             compatible_versions: vec!["0.4.0".to_string()],
         },
         total_declared_bytes: 0,
+        contents: None,
+        coverage: None,
+        tree: None,
         findings: vec![Finding {
             code: "TEST".to_string(),
             severity: FindingSeverity::Error,

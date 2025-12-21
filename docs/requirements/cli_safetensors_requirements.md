@@ -19,6 +19,11 @@ This document defines high-level and detailed requirements for the CLI-only Safe
 - `aifx inspect <file>` SHALL inspect the file and return a report.
 - `--output` SHALL accept `text|json|sarif|html` and default to `text`.
 - `--output-file` SHALL write output to the specified path when provided.
+- `--show-contents` SHALL include header JSON and tensor metadata in the report.
+- `--show-bytes` SHALL include raw tensor bytes in hex or base64 with caps.
+- `--bytes-format` SHALL accept `hex|base64` and default to `hex`.
+- `--show-tree` SHALL include a hierarchical tensor name tree.
+- `--coverage` SHALL include address-space coverage (summary + ranges).
 - CLI errors SHALL be user-friendly and include exit codes by failure class.
 
 ## Level 2: Functional Requirements (Safetensors)
