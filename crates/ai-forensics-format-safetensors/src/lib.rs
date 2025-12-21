@@ -5,7 +5,7 @@ use ai_forensics_core::{
 };
 use ai_forensics_io::{ModelSource, ReadSeek};
 use base64::Engine;
-use serde_json::Value;
+use serde_json::{Map, Value};
 use std::collections::{BTreeMap, HashMap, HashSet};
 use std::io::{Read, SeekFrom};
 
@@ -19,6 +19,14 @@ struct TensorEntry {
     end: u64,
 }
 
+struct ParsedHeader {
+    tensors: Vec<TensorEntry>,
+    tensor_metadata: Vec<TensorMetadata>,
+    tensor_names: Vec<String>,
+    dtypes_used: HashSet<String>,
+    metadata_value: Option<Value>,
+}
+
 pub fn inspect_source(
     source: &dyn ModelSource,
     config: &InspectionConfig,
@@ -28,13 +36,57 @@ pub fn inspect_source(
     let file_len = handle.len;
     let mut reader = handle.reader;
 
+    let header_len = read_header_len(&mut reader, file_len)?;
+    let header_end = validate_header_len(header_len, file_len, config)?;
+    let header_json = read_header_json(&mut reader, header_len)?;
+    let header_obj = header_json
+        .as_object()
+        .ok_or_else(|| InspectionError::InvalidFormat("header must be JSON object".to_string()))?;
+
+    let parsed = parse_header_entries(header_obj, config)?;
+    validate_ranges(&parsed.tensors, header_end, file_len)?;
+    let total_declared_bytes = sum_declared_bytes(&parsed.tensors)?;
+    let findings = build_findings(parsed.metadata_value.as_ref(), &config.external_reference_policy);
+    let compatibility = build_compatibility(&parsed.dtypes_used);
+
+    let mut tensor_metadata = parsed.tensor_metadata;
+    let contents =
+        build_contents(options, reader.as_mut(), header_end, &header_json, &mut tensor_metadata)?;
+    let tree = build_tree_option(options, &parsed.tensor_names);
+    let coverage = build_coverage_option(
+        options,
+        header_end,
+        file_len,
+        &parsed.tensors,
+        &parsed.tensor_names,
+    );
+
+    Ok(InspectionReport {
+        format: "safetensors".to_string(),
+        compatibility,
+        total_declared_bytes,
+        contents,
+        coverage,
+        tree,
+        findings,
+    })
+}
+
+fn read_header_len<R: Read>(reader: &mut R, file_len: u64) -> Result<u64, InspectionError> {
     if file_len < 8 {
         return Err(InspectionError::InvalidFormat(
             "file too small to contain header length".to_string(),
         ));
     }
 
-    let header_len = read_u64_le(&mut reader)?;
+    read_u64_le(reader)
+}
+
+fn validate_header_len(
+    header_len: u64,
+    file_len: u64,
+    config: &InspectionConfig,
+) -> Result<u64, InspectionError> {
     if header_len == 0 {
         return Err(InspectionError::InvalidFormat(
             "header length must be greater than zero".to_string(),
@@ -58,17 +110,22 @@ pub fn inspect_source(
         ));
     }
 
-    let header_bytes = read_exact_len(&mut reader, header_len)?;
+    Ok(header_end)
+}
+
+fn read_header_json<R: Read>(reader: &mut R, header_len: u64) -> Result<Value, InspectionError> {
+    let header_bytes = read_exact_len(reader, header_len)?;
     let header_text = std::str::from_utf8(&header_bytes)
         .map_err(|_| InspectionError::InvalidFormat("header is not valid UTF-8".to_string()))?;
 
-    let header_json: Value = serde_json::from_str(header_text)
-        .map_err(|_| InspectionError::InvalidFormat("header is not valid JSON".to_string()))?;
+    serde_json::from_str(header_text)
+        .map_err(|_| InspectionError::InvalidFormat("header is not valid JSON".to_string()))
+}
 
-    let header_obj = header_json
-        .as_object()
-        .ok_or_else(|| InspectionError::InvalidFormat("header must be JSON object".to_string()))?;
-
+fn parse_header_entries(
+    header_obj: &Map<String, Value>,
+    config: &InspectionConfig,
+) -> Result<ParsedHeader, InspectionError> {
     let mut tensors = Vec::new();
     let mut dtypes_used = HashSet::new();
     let mut metadata_value: Option<Value> = None;
@@ -109,57 +166,59 @@ pub fn inspect_source(
         )));
     }
 
-    validate_ranges(&tensors, header_end, file_len)?;
-
-    let total_declared_bytes = sum_declared_bytes(&tensors)?;
-
-    let mut findings = Vec::new();
-    if let Some(metadata) = metadata_value {
-        findings.extend(check_external_references(
-            &metadata,
-            &config.external_reference_policy,
-        ));
-    }
-
-    let compatibility = build_compatibility(&dtypes_used);
-
-    let mut contents = None;
-    let mut coverage = None;
-    let mut tree = None;
-
-    if options.include_contents {
-        if options.include_bytes {
-            attach_tensor_bytes(reader.as_mut(), header_end, options, &mut tensor_metadata)?;
-        }
-
-        contents = Some(SafetensorsContents {
-            header: header_json.clone(),
-            tensors: tensor_metadata,
-        });
-    }
-
-    if options.include_tree {
-        tree = Some(build_tree(&tensor_names));
-    }
-
-    if options.include_coverage {
-        coverage = Some(build_coverage(
-            header_end,
-            file_len,
-            &tensors,
-            &tensor_names,
-        ));
-    }
-
-    Ok(InspectionReport {
-        format: "safetensors".to_string(),
-        compatibility,
-        total_declared_bytes,
-        contents,
-        coverage,
-        tree,
-        findings,
+    Ok(ParsedHeader {
+        tensors,
+        tensor_metadata,
+        tensor_names,
+        dtypes_used,
+        metadata_value,
     })
+}
+
+fn build_findings(
+    metadata: Option<&Value>,
+    policy: &ExternalReferencePolicy,
+) -> Vec<Finding> {
+    metadata
+        .map(|value| check_external_references(value, policy))
+        .unwrap_or_default()
+}
+
+fn build_contents(
+    options: &InspectionOptions,
+    reader: &mut dyn ReadSeek,
+    header_end: u64,
+    header_json: &Value,
+    tensor_metadata: &mut Vec<TensorMetadata>,
+) -> Result<Option<SafetensorsContents>, InspectionError> {
+    if !options.include_contents {
+        return Ok(None);
+    }
+
+    if options.include_bytes {
+        attach_tensor_bytes(reader, header_end, options, tensor_metadata)?;
+    }
+
+    Ok(Some(SafetensorsContents {
+        header: header_json.clone(),
+        tensors: std::mem::take(tensor_metadata),
+    }))
+}
+
+fn build_tree_option(options: &InspectionOptions, tensor_names: &[String]) -> Option<Vec<TreeNode>> {
+    options.include_tree.then(|| build_tree(tensor_names))
+}
+
+fn build_coverage_option(
+    options: &InspectionOptions,
+    header_end: u64,
+    file_len: u64,
+    tensors: &[TensorEntry],
+    tensor_names: &[String],
+) -> Option<AddressCoverage> {
+    options
+        .include_coverage
+        .then(|| build_coverage(header_end, file_len, tensors, tensor_names))
 }
 
 fn read_u64_le<R: Read>(reader: &mut R) -> Result<u64, InspectionError> {
