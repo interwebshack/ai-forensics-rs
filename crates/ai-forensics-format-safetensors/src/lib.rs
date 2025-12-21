@@ -21,7 +21,7 @@ pub fn inspect_source(
     source: &dyn ModelSource,
     config: &InspectionConfig,
 ) -> Result<InspectionReport, InspectionError> {
-    let mut handle = source.open()?;
+    let handle = source.open()?;
     let file_len = handle.len;
     let mut reader = handle.reader;
 
