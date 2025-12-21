@@ -45,7 +45,34 @@ jobs:
 
     steps:
       # ----------------------------------------
-      # Step 1: Checkout source code
+      # Step 1: Check Secrets
+      # ----------------------------------------
+      - name: Check if SONAR_ORGANIZATION exists
+        if: ${{ secrets.SONAR_ORGANIZATION != '' }}
+        run: echo "SONAR_ORGANIZATION is set"
+
+      - name: Check if SONAR_ORGANIZATION is missing
+        if: ${{ secrets.SONAR_ORGANIZATION == '' }}
+        run: echo "SONAR_ORGANIZATION is NOT set"
+
+      - name: Check if SONAR_PROJECT_KEY exists
+        if: ${{ secrets.SONAR_PROJECT_KEY != '' }}
+        run: echo "SONAR_PROJECT_KEY is set"
+
+      - name: Check if SONAR_PROJECT_KEY is missing
+        if: ${{ secrets.SONAR_PROJECT_KEY == '' }}
+        run: echo "SONAR_PROJECT_KEY is NOT set"
+
+      - name: Check if SONAR_TOKEN exists
+        if: ${{ secrets.SONAR_TOKEN != '' }}
+        run: echo "SONAR_TOKEN is set"
+
+      - name: Check if SONAR_TOKEN is missing
+        if: ${{ secrets.SONAR_TOKEN == '' }}
+        run: echo "SONAR_TOKEN is NOT set"
+
+      # ----------------------------------------
+      # Step 2: Checkout source code
       # ----------------------------------------
       - name: Checkout
         uses: actions/checkout@v4
@@ -53,7 +80,7 @@ jobs:
           fetch-depth: 0
 
       # ----------------------------------------
-      # Step 2: Install Rust (llvm-cov)
+      # Step 3: Install Rust (llvm-cov)
       # ----------------------------------------
       - name: Install Rust (rust-toolchain.toml)
         uses: dtolnay/rust-toolchain@stable
@@ -61,7 +88,7 @@ jobs:
           components: llvm-tools-preview
 
       # ----------------------------------------
-      # Step 3: Install cargo-llvm-cov
+      # Step 4: Install cargo-llvm-cov
       # ----------------------------------------
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@v2
@@ -69,7 +96,7 @@ jobs:
           tool: cargo-llvm-cov
 
       # ----------------------------------------
-      # Step 4: Cache Cargo builds
+      # Step 5: Cache Cargo builds
       # ----------------------------------------
       - name: Cache Cargo
         uses: actions/cache@v4
@@ -83,13 +110,13 @@ jobs:
             ${{ runner.os }}-cargo-
 
       # ----------------------------------------
-      # Step 5: Generate coverage
+      # Step 6: Generate coverage
       # ----------------------------------------
       - name: cargo llvm-cov
         run: cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
 
       # ----------------------------------------
-      # Step 6: Analyze with SonarCloud
+      # Step 7: Analyze with SonarCloud
       # ----------------------------------------
       - name: Analyze with SonarCloud
 
@@ -97,12 +124,14 @@ jobs:
         # uses: SonarSource/sonarcloud-github-action@v2.2.0
         uses: SonarSource/sonarcloud-github-action@4006f663ecaf1f8093e8e4abb9227f6041f52216
         env:
+          SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ secrets.SONAR_PROJECT_KEY }}
           SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}   # Generate a token on Sonarcloud.io, add it to the secrets of this repo with the name SONAR_TOKEN (Settings > Secrets > Actions > add new repository secret)
         with:
           # Additional arguments for the SonarScanner CLI
           args: >
-            # Unique keys of your project and organization. You can find them in SonarCloud > Information (bottom-left menu)
-            # Mandatroy
+            # Unique keys of your project and organization. You can find them in SonarCloud > Information (bottom-left menu)  
+            # Mandatory
             -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
             -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
             # Comma-separated paths to directories containing main source files.
