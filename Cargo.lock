@@ -17,6 +17,7 @@ version = "0.1.0"
 dependencies = [
  "ai-forensics-core",
  "ai-forensics-format-registry",
+ "ai-forensics-io",
  "serde_json",
  "tempfile",
 ]
@@ -27,6 +28,7 @@ version = "0.1.0"
 dependencies = [
  "ai-forensics-core",
  "ai-forensics-format-registry",
+ "ai-forensics-io",
  "clap",
  "serde_json",
  "tracing",
@@ -47,6 +49,7 @@ version = "0.1.0"
 dependencies = [
  "ai-forensics-core",
  "ai-forensics-format-safetensors",
+ "ai-forensics-io",
 ]
 
 [[package]]
@@ -54,6 +57,7 @@ name = "ai-forensics-format-safetensors"
 version = "0.1.0"
 dependencies = [
  "ai-forensics-core",
+ "ai-forensics-io",
  "serde_json",
  "tempfile",
 ]
@@ -63,6 +67,14 @@ name = "ai-forensics-gui"
 version = "0.1.0"
 dependencies = [
  "ai-forensics-core",
+]
+
+[[package]]
+name = "ai-forensics-io"
+version = "0.1.0"
+dependencies = [
+ "ai-forensics-core",
+ "tempfile",
 ]
 
 [[package]]

@@ -118,3 +118,9 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Add CI step: `cargo clippy --all-targets --all-features`.
 - [ ] Add CI step: `cargo test`.
 - [ ] Add CI step: check every `unsafe` block has CWE reference.
+
+## Phase 8: IO Sources
+- [ ] Add `ai-forensics-io` crate for local file inputs.
+- [ ] Define `ModelSource` interface for future HTTP/S3 sources.
+- [ ] Add unit tests for local file source open and length reporting.
+- [ ] Add roadmap entries for HTTP and S3 adapters (future).

@@ -26,6 +26,7 @@ AI Forensics is a Rust 2021 workspace for inspecting AI model artifacts and prov
 - `crates/ai-forensics-format-safetensors` ? Safetensors parsing + validation adapters.
 - `crates/ai-forensics-format-registry` ? registry for formats, dispatch by file type/metadata.
 - `crates/ai-forensics-cli` ? CLI entrypoint (clap) and user-facing output.
+- `crates/ai-forensics-io` ? input sources for local files and future HTTP/S3.
 - `crates/ai-forensics-gui` ? placeholder for future GUI.
 - `docs/architecture/` ? PlantUML C4 + dataflow + sequence + happy/unhappy paths.
 - `tests/` ? workspace-level integration tests.

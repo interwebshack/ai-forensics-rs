@@ -1,5 +1,6 @@
 use ai_forensics_core::{InspectionConfig, InspectionError};
-use ai_forensics_format_registry::inspect_path;
+use ai_forensics_format_registry::inspect_source;
+use ai_forensics_io::LocalFileSource;
 use clap::{CommandFactory, Parser, Subcommand, ValueEnum};
 use std::fs;
 use std::io::{self, Write};
@@ -62,7 +63,8 @@ fn run(cli: Cli) -> Result<(), InspectionError> {
         } => {
             info!("inspect command invoked");
             debug!("input path: {}", file.display());
-            let report = inspect_path(&file, &InspectionConfig::default())?;
+            let source = LocalFileSource::new(&file);
+            let report = inspect_source(&source, &InspectionConfig::default())?;
             let rendered = render_report(&report, output)?;
             write_output(&rendered, output_file)?;
         }

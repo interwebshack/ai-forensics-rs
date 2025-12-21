@@ -15,6 +15,8 @@ to the CLI Safetensors inspection scope.
   - Safetensors parsing and validation rules.
 - Registry/dispatch: `crates/ai-forensics-format-registry`
   - Routes inputs to the correct format adapter.
+- IO sources: `crates/ai-forensics-io`
+  - Local file access now; HTTP/S3 adapters later.
 - Presentation: `crates/ai-forensics-cli` and `crates/ai-forensics-gui`
   - CLI/GUI argument parsing, output formatting, logging.
 

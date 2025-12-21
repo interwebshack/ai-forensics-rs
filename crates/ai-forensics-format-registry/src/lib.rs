@@ -1,9 +1,9 @@
 use ai_forensics_core::{InspectionConfig, InspectionError, InspectionReport};
-use std::path::Path;
+use ai_forensics_io::ModelSource;
 
-pub fn inspect_path(
-    path: &Path,
+pub fn inspect_source(
+    source: &dyn ModelSource,
     config: &InspectionConfig,
 ) -> Result<InspectionReport, InspectionError> {
-    ai_forensics_format_safetensors::inspect_path(path, config)
+    ai_forensics_format_safetensors::inspect_source(source, config)
 }

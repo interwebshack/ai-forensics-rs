@@ -1,5 +1,6 @@
 use ai_forensics_core::InspectionConfig;
-use ai_forensics_format_safetensors::{inspect_path, FINDING_EXTERNAL_REFERENCE};
+use ai_forensics_format_safetensors::{inspect_source, FINDING_EXTERNAL_REFERENCE};
+use ai_forensics_io::LocalFileSource;
 use serde_json::json;
 use std::io::Write;
 
@@ -25,7 +26,8 @@ fn valid_file_passes() {
     let header_text = header.to_string();
     let file = write_safetensors(&header_text, 4);
 
-    let report = inspect_path(file.path(), &InspectionConfig::default()).expect("inspect");
+    let source = LocalFileSource::new(file.path());
+    let report = inspect_source(&source, &InspectionConfig::default()).expect("inspect");
     assert!(!report.has_errors());
     assert_eq!(report.total_declared_bytes, 4);
 }
@@ -46,7 +48,8 @@ fn metadata_external_reference_is_flagged() {
     let header_text = header.to_string();
     let file = write_safetensors(&header_text, 4);
 
-    let report = inspect_path(file.path(), &InspectionConfig::default()).expect("inspect");
+    let source = LocalFileSource::new(file.path());
+    let report = inspect_source(&source, &InspectionConfig::default()).expect("inspect");
     assert!(report
         .findings
         .iter()
@@ -66,7 +69,8 @@ fn complex64_sets_min_version() {
     let header_text = header.to_string();
     let file = write_safetensors(&header_text, 8);
 
-    let report = inspect_path(file.path(), &InspectionConfig::default()).expect("inspect");
+    let source = LocalFileSource::new(file.path());
+    let report = inspect_source(&source, &InspectionConfig::default()).expect("inspect");
     assert_eq!(report.compatibility.min_version, "0.7.0");
     assert_eq!(report.total_declared_bytes, 8);
 }
@@ -76,7 +80,8 @@ fn zero_header_length_is_invalid() {
     let mut file = tempfile::NamedTempFile::new().expect("tempfile");
     file.write_all(&0u64.to_le_bytes()).expect("write");
 
-    let error = inspect_path(file.path(), &InspectionConfig::default()).unwrap_err();
+    let source = LocalFileSource::new(file.path());
+    let error = inspect_source(&source, &InspectionConfig::default()).unwrap_err();
     match error {
         ai_forensics_core::InspectionError::InvalidFormat(_) => {}
         other => panic!("expected invalid format, got {other:?}"),

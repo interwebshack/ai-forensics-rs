@@ -2,11 +2,10 @@ use ai_forensics_core::{
     ExternalReferencePolicy, Finding, InspectionConfig, InspectionError, InspectionReport,
     VersionCompatibility,
 };
+use ai_forensics_io::ModelSource;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
-use std::fs::File;
 use std::io::Read;
-use std::path::Path;
 
 pub const FINDING_EXTERNAL_REFERENCE: &str = "SAFETENSORS_EXTERNAL_REFERENCE";
 
@@ -18,12 +17,13 @@ struct TensorEntry {
     end: u64,
 }
 
-pub fn inspect_path(
-    path: &Path,
+pub fn inspect_source(
+    source: &dyn ModelSource,
     config: &InspectionConfig,
 ) -> Result<InspectionReport, InspectionError> {
-    let mut file = File::open(path)?;
-    let file_len = file.metadata()?.len();
+    let mut handle = source.open()?;
+    let file_len = handle.len;
+    let mut reader = handle.reader;
 
     if file_len < 8 {
         return Err(InspectionError::InvalidFormat(
@@ -31,7 +31,7 @@ pub fn inspect_path(
         ));
     }
 
-    let header_len = read_u64_le(&mut file)?;
+    let header_len = read_u64_le(&mut reader)?;
     if header_len == 0 {
         return Err(InspectionError::InvalidFormat(
             "header length must be greater than zero".to_string(),
@@ -55,7 +55,7 @@ pub fn inspect_path(
         ));
     }
 
-    let header_bytes = read_exact_len(&mut file, header_len)?;
+    let header_bytes = read_exact_len(&mut reader, header_len)?;
     let header_text = std::str::from_utf8(&header_bytes)
         .map_err(|_| InspectionError::InvalidFormat("header is not valid UTF-8".to_string()))?;
 
@@ -116,15 +116,18 @@ pub fn inspect_path(
     })
 }
 
-fn read_u64_le(file: &mut File) -> Result<u64, InspectionError> {
+fn read_u64_le<R: Read>(reader: &mut R) -> Result<u64, InspectionError> {
     let mut buffer = [0u8; 8];
-    file.read_exact(&mut buffer)?;
+    reader.read_exact(&mut buffer)?;
     Ok(u64::from_le_bytes(buffer))
 }
 
-fn read_exact_len(file: &mut File, len: u64) -> Result<Vec<u8>, InspectionError> {
-    let mut buffer = vec![0u8; len as usize];
-    file.read_exact(&mut buffer)?;
+fn read_exact_len<R: Read>(reader: &mut R, len: u64) -> Result<Vec<u8>, InspectionError> {
+    let len_usize = usize::try_from(len).map_err(|_| {
+        InspectionError::InvalidFormat("header length exceeds platform limit".to_string())
+    })?;
+    let mut buffer = vec![0u8; len_usize];
+    reader.read_exact(&mut buffer)?;
     Ok(buffer)
 }
 

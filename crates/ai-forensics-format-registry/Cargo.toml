@@ -6,6 +6,7 @@ edition = "2021"
 [dependencies]
 ai-forensics-core = { path = "../ai-forensics-core" }
 ai-forensics-format-safetensors = { path = "../ai-forensics-format-safetensors" }
+ai-forensics-io = { path = "../ai-forensics-io" }
 
 [lib]
 path = "src/lib.rs"
