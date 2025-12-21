@@ -81,7 +81,7 @@ jobs:
       # Step 2: Checkout source code
       # ----------------------------------------
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
@@ -89,7 +89,8 @@ jobs:
       # Step 3: Install Rust (llvm-cov)
       # ----------------------------------------
       - name: Install Rust (rust-toolchain.toml)
-        uses: dtolnay/rust-toolchain@stable
+        # https://github.com/dtolnay/rust-toolchain
+        uses: dtolnay/rust-toolchain@v1
         with:
           components: llvm-tools-preview
 

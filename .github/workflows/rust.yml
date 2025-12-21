@@ -29,13 +29,16 @@ jobs:
       # Step 1: Checkout source code
       # ----------------------------------------
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       # ----------------------------------------
       # Step 2: Install Rust (rustfmt)
       # ----------------------------------------
       - name: Install Rust (rust-toolchain.toml)
-        uses: dtolnay/rust-toolchain@stable
+        # https://github.com/dtolnay/rust-toolchain
+        uses: dtolnay/rust-toolchain@v1
         with:
           components: rustfmt
 
@@ -68,13 +71,16 @@ jobs:
       # Step 1: Checkout source code
       # ----------------------------------------
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       # ----------------------------------------
       # Step 2: Install Rust (clippy)
       # ----------------------------------------
       - name: Install Rust (rust-toolchain.toml)
-        uses: dtolnay/rust-toolchain@stable
+        # https://github.com/dtolnay/rust-toolchain
+        uses: dtolnay/rust-toolchain@v1
         with:
           components: clippy
 
