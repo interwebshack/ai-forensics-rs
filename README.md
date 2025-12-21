@@ -5,7 +5,7 @@ Command-line tool for inspecting AI/ML models.
 
 |          |                                                                                                    |
 |----------|----------------------------------------------------------------------------------------------------|
-| Meta     | [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/license/mit/) |
+| Meta     | [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE) |
 
 ## Development
 See `CONTRIBUTING.md` for build, test, and CLI usage commands.
