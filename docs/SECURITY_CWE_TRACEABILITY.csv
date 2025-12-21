@@ -1,6 +1,6 @@
 CWE_ID,CWE_Name,Mitigation_Strategy,Code_Locations,Tests,Status,Notes
 CWE-20,Improper Input Validation,"Strict validation of SafeTensors header JSON and tensor schema","src/format/header.rs; src/validate/schema.rs","tests/invalid_header.rs",Planned,"Reject malformed headers and schema violations"
-CWE-1284,Improper Validation of Specified Quantity in Input,"Cross-check shape × dtype_size equals data_offsets length","src/validate/tensor.rs","tests/invalid_tensor_size.rs",Planned,"Prevents hidden or truncated tensor data"
+CWE-1284,Improper Validation of Specified Quantity in Input,"Cross-check shape * dtype_size equals data_offsets length","src/validate/tensor.rs","tests/invalid_tensor_size.rs",Planned,"Prevents hidden or truncated tensor data"
 CWE-176,Improper Handling of Unicode Encoding,"Reject invalid UTF-8 in header JSON and tensor names","src/format/header.rs","tests/invalid_utf8.rs",Planned,"Avoids parser confusion and log injection"
 CWE-1321,Improperly Controlled Modification of Object Prototype Attributes,"Deserialize JSON into strict typed structures; reject reserved or unexpected keys","src/format/header.rs; src/validate/schema.rs","tests/json_reserved_keys.rs",Planned,"Defensive JSON handling; prevents logic confusion and unsafe refactors"
 CWE-116,Improper Encoding or Escaping of Output,"Sanitize and truncate untrusted strings in CLI/log output","src/cli/output.rs","tests/output_sanitization.rs",Planned,"Prevents terminal and log injection"
