@@ -86,6 +86,10 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Add user-friendly error messages for missing files and invalid formats.
 - [ ] Add verbose logging support with structured logs (no print statements).
 - [ ] Add `--output` and `--output-file` for text/json/sarif/html.
+- [ ] Add `--show-contents` (header + tensor metadata) output mode.
+- [ ] Add `--show-bytes` to include raw tensor bytes (hex or base64) with size caps.
+- [ ] Add `--show-tree` to render tensor name hierarchy as a tree.
+- [ ] Add `--coverage` to report address-space coverage (summary + ranges).
 - [ ] Add tests for CLI output selection.
 
 ### 4.2 Report rendering
@@ -93,6 +97,13 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] JSON report is `InspectionReport` serialized.
 - [ ] SARIF report contains tool info + findings.
 - [ ] HTML report embeds JSON and renders findings.
+- [ ] Text report optionally includes header JSON and tensor metadata.
+- [ ] JSON report includes header JSON and tensor metadata when requested.
+- [ ] HTML report optionally renders header JSON and tensor metadata.
+- [ ] Decide whether SARIF should include content details or only findings.
+- [ ] Add optional raw bytes encoding (hex/base64) output with truncation.
+- [ ] Add tree rendering for tensor names with counts per node.
+- [ ] Add address-space coverage table and gaps/overlaps summary.
 - [ ] Add unit tests for rendering helpers.
 
 ## Phase 5: Integration Tests
