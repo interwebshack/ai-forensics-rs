@@ -26,8 +26,8 @@ fn inspect_path_flags_external_reference_metadata() {
 
     let header_text = header.to_string();
     let file = write_safetensors(&header_text, 4);
-    let report = ai_forensics::inspect_path(file.path(), &InspectionConfig::default())
-        .expect("inspect");
+    let report =
+        ai_forensics::inspect_path(file.path(), &InspectionConfig::default()).expect("inspect");
 
     assert!(report
         .findings
