@@ -38,6 +38,29 @@ Lint code:
 cargo clippy --all-targets --all-features
 ```
 
+## Viewing CodeQL Security Scan Results
+
+We use **GitHub CodeQL** as part of our automated security scanning to help catch vulnerabilities early.
+
+### Where to find results
+
+After every push or pull request (and on a weekly schedule), CodeQL runs a security scan on the code. All scan results are uploaded to GitHub’s **Code Scanning Alerts** interface:
+1. Go to the **GitHub repo** on the web.
+2. Click the **“Security”** tab near the top.
+3. In the left sidebar, click **“Code scanning” → “Code scanning alerts.”** 
+
+This view shows any alerts raised by CodeQL, including severity, rule details, and affected files. [GitHub Docs](https://docs.github.com/en/code-security/code-scanning/managing-code-scanning-alerts/assessing-code-scanning-alerts-for-your-repository)  
+
+### What you’ll see
+* **Alerts grouped by type and severity** (e.g., critical, high, medium).
+* Links to **specific lines of code** triggering issues.
+* Suggestions on **how to fix or dismiss** alerts [The GitHub Blog](https://github.blog/changelog/2021-07-19-codeql-code-scanning-new-severity-levels-for-security-alerts)  
+
+### How to triage alerts
+* Critical or high alerts should be addressed before merging.
+* For lower-severity findings, review and triage as appropriate.
+* If a finding is a **false positive**, add a comment and/or dismiss it in the Code Scanning UI. [GitHub Docs](https://docs.github.com/en/code-security/code-scanning/managing-code-scanning-alerts)
+
 ## Security alignment
 - See `docs/SECURITY.md` for the security model and CWE/OWASP mappings.
 - See `docs/SECURITY_TRACEABILITY.md` and `docs/SECURITY_CWE_TRACEABILITY.csv` for traceability.
