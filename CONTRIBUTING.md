@@ -90,3 +90,4 @@ This view shows any alerts raised by CodeQL, including severity, rule details, a
 
 ## Requirements
 - See `docs/requirements/cli_safetensors_requirements.md` for system requirements.
+- See `docs/ci_cd.md` for CI/CD workflows and SonarCloud setup.
