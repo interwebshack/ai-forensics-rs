@@ -6,7 +6,7 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [X] Verify workspace metadata in `Cargo.toml` (name, edition, license).
 - [X] Confirm `AGENTS.md` matches current goals and security posture.
 - [X] Normalize docs folder layout (`docs/architecture`, `docs/safetensor`).
-- [ ] Add a short ƒ?oOpen Questionsƒ?? section in `README.md`.
+- [ ] Add a short 'Open Questions' section in `README.md`.
 
 ## Phase 1: Core Domain Model (TDD)
 ### 1.1 Report model

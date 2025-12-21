@@ -1,5 +1,5 @@
 # ----------------------------------------
-# 🦀 Rust Toolchain Configuration
+# Rust Toolchain Configuration
 # ----------------------------------------
 # Pins the Rust toolchain version for consistent builds
 # across developer machines and CI (Linux + Windows).
@@ -14,7 +14,8 @@ channel = "1.91.1"
 components = [
   "rustfmt",
   "clippy",
-  "rust-src",   # Helpful for some tooling (rust-analyzer, std source)
+  "rust-src",          # Helpful for some tooling (rust-analyzer, std source)
+  "llvm-tools-preview" # Required for cargo-llvm-cov coverage
 ]
 
 # Targets to ensure cross-platform builds are supported.

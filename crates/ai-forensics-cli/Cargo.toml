@@ -2,6 +2,7 @@
 name = "ai-forensics-cli"
 version = "0.1.0"
 edition = "2021"
+license.workspace = true
 
 [dependencies]
 ai-forensics-core = { path = "../ai-forensics-core" }

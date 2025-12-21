@@ -9,6 +9,14 @@ This project implements a **SafeTensors inspection and analysis tool** designed 
 
 This tool is intended for **inspection, validation, and analysis only**. It is not designed for training, inference, or execution of model code.
 
+## Security Reporting
+
+Security issues should be reported via the project's designated security contact or disclosure process. Reports should include:
+
+* Affected version or commit
+* Reproduction steps or sample file (if possible)
+* Observed vs expected behavior
+
 ## References
 *  OWASP Secure Coding Practices (SCP) checklist
 
@@ -44,7 +52,7 @@ These rules enforce the SafeTensors file format as documented in the project spe
 * Enforce UTF-8 encoding and JSON object structure
 * Validate tensor schema (`dtype`, `shape`, `data_offsets`)
 * Ensure tensor byte ranges are in-bounds and non-overlapping
-* Validate that `shape × dtype_size == data_offsets length`
+* Validate that `shape * dtype_size == data_offsets length`
 * Enforce little-endian interpretation of numeric data
 
 ## Security-Driven Validation (Abuse Resistance)
@@ -148,7 +156,7 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 * **CWE-1284: Improper Validation of Specified Quantity in Input**
   * **Why**: 
     SafeTensors files declare tensor shapes, data types, and byte ranges independently.
-    * A mismatch between `shape × dtype_size` and `data_offsets` length could hide malformed or truncated data.
+    * A mismatch between `shape * dtype_size` and `data_offsets` length could hide malformed or truncated data.
     * CWE-1284 is addressed to ensure internal consistency across related fields
   * **Mitigation**: 
     * Cross-validate tensor shape, dtype size, and byte range length
@@ -159,7 +167,7 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 * **CWE-1321: Improperly Controlled Modification of Object Prototype Attributes** (JSON-specific abuse class)
   * **Why**: 
     SafeTensors headers are JSON objects supplied by untrusted sources.
-    * Naïve deserialization into dynamic maps may allow reserved keys (e.g., `__proto__`, `constructor`) to influence program behavior.
+    * Naive deserialization into dynamic maps may allow reserved keys (e.g., `__proto__`, `constructor`) to influence program behavior.
     * CWE-1321 is addressed defensively because the project processes untrusted JSON input.
     * While Rust mitigates classic prototype pollution, explicit schema enforcement prevents logic confusion, unsafe refactors, and tooling misuse.
   * **Mitigation**: 
@@ -237,7 +245,7 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 * **CWE-409: Improper Handling of Highly Compressed Data (Zip Bomb)**
   * **Why**: 
     Some model artifact formats (e.g., .pth, archives, or container formats) may include compressed data.
-    * Highly compressed or nested compressed data can be used to trigger resource exhaustion (e.g., “decompression bombs”).
+    * Highly compressed or nested compressed data can be used to trigger resource exhaustion (e.g., "decompression bombs").
     * While SafeTensors does not currently support compression, CWE-409 is documented to guide safe handling as new formats are added.
   * **Mitigation**: 
     * Explicitly identify and control supported compression formats
@@ -275,7 +283,7 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 * **CWE-789: Uncontrolled Memory Allocation**
   * **Why**:
     SafeTensors headers may declare extremely large tensors or many tensors without immediately containing equivalent data.
-    * Naïvely allocating buffers based on declared sizes can lead to memory exhaustion.
+    * Naively allocating buffers based on declared sizes can lead to memory exhaustion.
     * CWE-789 is relevant because attackers may attempt to force large heap allocations via metadata alone.
     * This applies even in memory-safe languages if allocation size is attacker-controlled.
   * **Mitigation**: 
@@ -311,7 +319,7 @@ These rules address malicious or adversarial inputs beyond basic correctness.
     * Provide hashing for integrity checks only
     * Rely on external provenance systems
     * Explicitly state that:
-      * SafeTensors ≠ trusted
+      * SafeTensors is not trusted
       * Hashing and provenance checks are external
   * **OWASP SCP alignment**: Cryptography Usage, Security Documentation
 
@@ -349,13 +357,13 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 
 ### CWEs Not covered in the design
 
-❌ **CWE-78 / CWE-94** — Command or Code Injection  
-❌ **CWE-79** — XSS  
-❌ **CWE-89** — SQL Injection  
-❌ **CWE-306 / CWE-287** — Authentication / Authorization  
-❌ **CWE-22** — Path Traversal (already covered via CWE-73, don’t duplicate)  
+- **CWE-78 / CWE-94** - Command or Code Injection  
+- **CWE-79** - XSS  
+- **CWE-89** - SQL Injection  
+- **CWE-306 / CWE-287** - Authentication / Authorization  
+- **CWE-22** - Path Traversal (already covered via CWE-73, don't duplicate)  
   
-> Not applicable — the tool performs no execution, evaluation, or authentication.  
+> Not applicable - the tool performs no execution, evaluation, or authentication.  
   
 ## Secure Development Practices
 
@@ -364,14 +372,6 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 * Errors include context but avoid leaking sensitive system details
 * Code is structured to support fuzzing and property testing
 * Security-relevant behavior is documented and auditable
-
-## Reporting Security Issues
-
-Security issues should be reported via the project’s designated security contact or disclosure process. Reports should include:
-
-* Affected version or commit
-* Reproduction steps or sample file (if possible)
-* Observed vs expected behavior
 
 ## Summary
 
