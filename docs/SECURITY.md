@@ -9,15 +9,13 @@ This project implements a **SafeTensors inspection and analysis tool** designed 
 
 This tool is intended for **inspection, validation, and analysis only**. It is not designed for training, inference, or execution of model code.
 
+## Security Reporting
 
-## CI Secrets (SonarCloud)
+Security issues should be reported via the project's designated security contact or disclosure process. Reports should include:
 
-The CI pipeline uses SonarCloud for coverage and security scanning. Configure these
-repository secrets in GitHub:
-
-- `SONAR_TOKEN`: SonarCloud token with analysis permissions.
-- `SONAR_PROJECT_KEY`: SonarCloud project key for this repository.
-- `SONAR_ORGANIZATION`: SonarCloud organization key.
+* Affected version or commit
+* Reproduction steps or sample file (if possible)
+* Observed vs expected behavior
 
 ## References
 *  OWASP Secure Coding Practices (SCP) checklist
@@ -374,14 +372,6 @@ These rules address malicious or adversarial inputs beyond basic correctness.
 * Errors include context but avoid leaking sensitive system details
 * Code is structured to support fuzzing and property testing
 * Security-relevant behavior is documented and auditable
-
-## Reporting Security Issues
-
-Security issues should be reported via the project's designated security contact or disclosure process. Reports should include:
-
-* Affected version or commit
-* Reproduction steps or sample file (if possible)
-* Observed vs expected behavior
 
 ## Summary
 
