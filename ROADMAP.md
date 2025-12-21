@@ -86,6 +86,8 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Add user-friendly error messages for missing files and invalid formats.
 - [ ] Add verbose logging support with structured logs (no print statements).
 - [ ] Add `--output` and `--output-file` for text/json/sarif/html.
+- [ ] Add `--output-destination` to support `stdout|stderr|file` (default stdout).
+- [ ] Add `--output-dir` for multi-file outputs (future HTML assets or bundles).
 - [ ] Add `--show-contents` (header + tensor metadata) output mode.
 - [ ] Add `--show-header` to include header JSON only.
 - [ ] Add `--show-metadata` to include tensor metadata only.
