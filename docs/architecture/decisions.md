@@ -47,3 +47,9 @@ plumbed to core.
 - Should dispatch use magic bytes in addition to file extensions for all formats?
 - What is the minimal set of report fields required for compliance sign-off?
 - What default severity should apply to external references in metadata?
+- Do we need a strict policy for duplicate JSON keys, and should it be configurable?
+- Should we standardize a "strict vs permissive" inspection mode across all formats?
+- What is the canonical list of output formats we will support long-term (text/json/sarif/html)?
+- How should format adapters report partial parsing success versus hard failures?
+- Should external reference detection include relative traversal patterns by default?
+- What is the preferred location for format-specific fixtures and golden reports?
