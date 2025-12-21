@@ -7,7 +7,7 @@ use ai_forensics_io::{ModelSource, ReadSeek};
 use base64::Engine;
 use serde_json::Value;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::io::{Read, Seek, SeekFrom};
+use std::io::{Read, SeekFrom};
 
 pub const FINDING_EXTERNAL_REFERENCE: &str = "SAFETENSORS_EXTERNAL_REFERENCE";
 
