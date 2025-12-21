@@ -5,10 +5,11 @@ Command-line tool for inspecting AI/ML models.
 
 |          |                                                                                                    |
 |----------|----------------------------------------------------------------------------------------------------|
-| Meta     | [![License: Apache 2.0](https://img.shields.io/crates/l/apa)](https://opensource.org/license/mit/) |
+| Meta     | [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE) |
 
 ## Development
 See `CONTRIBUTING.md` for build, test, and CLI usage commands.
+Architecture documentation lives in `docs/architecture/`.
 
 ## Requirements
 CLI Safetensors requirements are documented in `docs/requirements/cli_safetensors_requirements.md`.

@@ -1,4 +1,4 @@
-# CWE → Code Location Traceability
+# CWE -> Code Location Traceability
 
 This table maps **Common Weakness Enumerations (CWEs)** to the concrete implementation locations and controls in this project.
 It is intended to support **security audits, code reviews, and compliance documentation**.
@@ -7,9 +7,9 @@ It is intended to support **security audits, code reviews, and compliance docume
 
 ## Legend
 * **Status**
-  * `Implemented` – code exists and enforces the control
-  * `Planned` – design exists; code pending
-  * `N/A` – not applicable due to design constraints
+  * `Implemented` - code exists and enforces the control
+  * `Planned` - design exists; code pending
+  * `N/A` - not applicable due to design constraints
 
 ---
 
@@ -18,7 +18,7 @@ It is intended to support **security audits, code reviews, and compliance docume
 | CWE ID   | CWE Name                                            | Mitigation Strategy                                             | Code Location(s)                                 | Tests                          | Status            |
 | -------- | --------------------------------------------------- | --------------------------------------------------------------- | ------------------------------------------------ | ------------------------------ | ----------------- |
 | CWE-20   | Improper Input Validation                           | Strict validation of SafeTensors header JSON and tensor schema  | `src/format/header.rs`, `src/validate/schema.rs` | `tests/invalid_header.rs`      | Planned           |
-| CWE-1284 | Improper Validation of Specified Quantity in Input  | Cross-check `shape × dtype_size == data_offsets length`         | `src/validate/tensor.rs`                         | `tests/invalid_tensor_size.rs` | Planned           |
+| CWE-1284 | Improper Validation of Specified Quantity in Input  | Cross-check `shape * dtype_size == data_offsets length`         | `src/validate/tensor.rs`                         | `tests/invalid_tensor_size.rs` | Planned           |
 | CWE-176  | Improper Handling of Unicode Encoding               | Reject invalid UTF-8 in header and names                        | `src/format/header.rs`                           | `tests/invalid_utf8.rs`        | Planned           |
 | CWE-1321 | Improperly Controlled Modification of Object Prototype Attributes | Deserialize JSON into strict typed structures; reject reserved or unexpected keys | `src/format/header.rs`, `src/validate/schema.rs` | `tests/json_reserved_keys.rs`  | Planned           |
 | CWE-116  | Improper Encoding or Escaping of Output             | Sanitize and truncate untrusted strings in CLI/log output       | `src/cli/output.rs`                              | `tests/output_sanitization.rs` | Planned           |
@@ -55,4 +55,3 @@ It is intended to support **security audits, code reviews, and compliance docume
 * CI SHOULD fail if a referenced file is removed without updating this table.
 
 ---
-

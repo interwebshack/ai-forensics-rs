@@ -39,7 +39,7 @@ A SafeTensors file consists of:
 
 **Validation rules:**
 * Header length MUST be > 0
-* Header length MUST be ≤ a configured safe maximum (RECOMMENDED: 100 MB)
+* Header length MUST be <= a configured safe maximum (RECOMMENDED: 100 MB)
 * Header length MUST NOT cause integer overflow when computing offsets
 
 ---
@@ -131,7 +131,7 @@ Each tensor entry MUST be an object with the following keys:
 | `BF16`      | 2     | Brain float          |
 | `F32`       | 4     | IEEE 754             |
 | `F64`       | 8     | IEEE 754             |
-| `COMPLEX64` | 8     | 2 × F32 (real, imag) |
+| `COMPLEX64` | 8     | 2 * F32 (real, imag) |
 
 **Validation rule:**
 `(product(shape) * dtype_size) == (data_offsets[1] - data_offsets[0])`
@@ -143,7 +143,7 @@ Each tensor entry MUST be an object with the following keys:
 **7.1 Critical Observation**
 
 > **SafeTensors library versions do NOT generally imply different on-disk formats.**
-> Most releases change APIs, validation strictness, or supported dtypes — not file layout.
+> Most releases change APIs, validation strictness, or supported dtypes - not file layout.
 
 The file format defined above is **stable from v0.4.0 through v0.7.0**.
 
@@ -151,20 +151,20 @@ The file format defined above is **stable from v0.4.0 through v0.7.0**.
 
 | Version | On-Disk Format Change? | Impact on Inspection Tool        |
 | ------- | ---------------------- | -------------------------------- |
-| v0.7.0  | ❌ No structural change | Accept `COMPLEX64` dtype       |
-| v0.6.2  | ❌ No                   | None                           |
-| v0.6.1  | ❌ No                   | Accept `U16`, `U32`, `U64`     |
-| v0.6.0  | ❌ No                   | None                           |
-| v0.5.3  | ❌ No                   | None                           |
-| v0.5.2  | ❌ No                   | None                           |
-| v0.5.1  | ❌ No                   | None                           |
-| v0.5.0  | ❌ No                   | None                           |
-| v0.4.5  | ❌ No                   | None                           |
-| v0.4.4  | ❌ No                   | None                           |
-| v0.4.3  | ❌ No                   | None                           |
-| v0.4.2  | ❌ No                   | None                           |
-| v0.4.1  | ❌ No                   | Clarified endianness & padding |
-| v0.4.0  | ❌ No                   | Baseline compatibility         |
+| v0.7.0  | No structural change | Accept `COMPLEX64` dtype       |
+| v0.6.2  | No                   | None                           |
+| v0.6.1  | No                   | Accept `U16`, `U32`, `U64`     |
+| v0.6.0  | No                   | None                           |
+| v0.5.3  | No                   | None                           |
+| v0.5.2  | No                   | None                           |
+| v0.5.1  | No                   | None                           |
+| v0.5.0  | No                   | None                           |
+| v0.4.5  | No                   | None                           |
+| v0.4.4  | No                   | None                           |
+| v0.4.3  | No                   | None                           |
+| v0.4.2  | No                   | None                           |
+| v0.4.1  | No                   | Clarified endianness & padding |
+| v0.4.0  | No                   | Baseline compatibility         |
 
 **7.3 Key Takeaway for Cybersecurity**
 
@@ -184,13 +184,13 @@ The file format defined above is **stable from v0.4.0 through v0.7.0**.
 ### 8. Defensive Validation Rules (MANDATORY)  
 
 An inspection tool MUST:
-1. Cap header length (RECOMMENDED ≤ 100 MB)
+1. Cap header length (RECOMMENDED <= 100 MB)
 2. Reject invalid UTF-8
 3. Reject non-object JSON headers
 4. Reject overlapping or out-of-bounds data ranges
 5. Reject integer overflow in size calculations
 6. Reject unknown dtypes (unless permissive mode enabled)
-7. Enforce maximum tensor count (RECOMMENDED ≤ 100k)
+7. Enforce maximum tensor count (RECOMMENDED <= 100k)
 8. Avoid allocating based on declared tensor sizes
 
 ---
@@ -208,4 +208,3 @@ Capabilities:
 ```
 
 A file is acceptable if **all required capabilities are met**, regardless of the library version used to produce it.  
-

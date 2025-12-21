@@ -1,0 +1,147 @@
+# This workflow uses actions that are not certified by GitHub.
+# They are provided by a third-party and are governed by
+# separate terms of service, privacy policy, and support
+# documentation.
+
+# This workflow helps you trigger a SonarCloud analysis of your code and populates
+# GitHub Code Scanning alerts with the vulnerabilities found.
+# Free for open source project.
+
+# 1. Login to SonarCloud.io using your GitHub account
+
+# 2. Import your project on SonarCloud
+#     * Add your GitHub organization first, then add your repository as a new project.
+#     * Please note that many languages are eligible for automatic analysis,
+#       which means that the analysis will start automatically without the need to set up GitHub Actions.
+#     * This behavior can be changed in Administration > Analysis Method.
+#
+# 3. Follow the SonarCloud in-product tutorial
+#     * a. Copy/paste the Project Key and the Organization Key into the args parameter below
+#          (You'll find this information in SonarCloud. Click on "Information" at the bottom left)
+#
+#     * b. Generate a new token and add it to your Github repository's secrets using the name SONAR_TOKEN
+#          (On SonarCloud, click on your avatar on top-right > My account > Security
+#           or go directly to https://sonarcloud.io/account/security/)
+
+# Feel free to take a look at our documentation (https://docs.sonarcloud.io/getting-started/github/)
+# or reach out to our community forum if you need some help (https://community.sonarsource.com/c/help/sc/9)
+
+# These are the arguments and Instructions for the SonarCloud scanner
+# args: >
+# # Unique keys of your project and organization. You can find them in SonarCloud > Information (bottom-left menu)  
+# # Mandatory
+# -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+# -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+# # Comma-separated paths to directories containing main source files.
+# -Dsonar.sources=. # optional, default is project base directory
+# # Comma-separated paths to directories containing test source files.
+# -Dsonar.tests=. # optional. For more info about Code Coverage, please refer to https://docs.sonarcloud.io/enriching/test-coverage/overview/
+# # Adds more detail to both client and server-side analysis logs, activating DEBUG mode for the scanner, and adding client-side environment variables and system properties to the server-side log of analysis report processing.
+# -Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs
+# -Dsonar.exclusions=**/target/**,**/.cargo/**
+# -Dsonar.rust.lcov.reportPaths=lcov.info
+# #-Dsonar.verbose= # optional, default is false
+# # When you need the analysis to take place in a directory other than the one from which it was launched, default is .
+name: Analyze with SonarCloud
+
+on:
+  workflow_dispatch:
+  pull_request:
+    branches:
+      - main
+      - develop
+  schedule:
+    - cron: '0 3 * * 1'  # Weekly Monday at 3 AM UTC
+
+permissions:
+  contents: read
+  pull-requests: read # allows SonarCloud to decorate PRs with analysis results
+
+jobs:
+  sonarcloud:
+    runs-on: ubuntu-latest
+
+    env:
+      SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
+      SONAR_PROJECT_KEY: ${{ secrets.SONAR_PROJECT_KEY }}
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }} # Generate a token on Sonarcloud.io, add it to the secrets of this repo with the name SONAR_TOKEN (Settings > Secrets > Actions > add new repository secret)
+
+    steps:
+      # ----------------------------------------
+      # Step 1: Check Secrets
+      # ----------------------------------------
+      - name: Check Sonar secrets (safe)
+
+        run: |
+          test -n "$SONAR_ORGANIZATION" && echo "SONAR_ORGANIZATION is set" || echo "SONAR_ORGANIZATION is NOT set"
+          test -n "$SONAR_PROJECT_KEY" && echo "SONAR_PROJECT_KEY is set" || echo "SONAR_PROJECT_KEY is NOT set"
+          test -n "$SONAR_TOKEN" && echo "SONAR_TOKEN is set" || echo "SONAR_TOKEN is NOT set"
+
+      # ----------------------------------------
+      # Step 2: Checkout source code
+      # ----------------------------------------
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      # ----------------------------------------
+      # Step 3: Install Rust (llvm-cov)
+      # ----------------------------------------
+        # https://github.com/dtolnay/rust-toolchain
+      - name: Install Rust (rust-toolchain.toml)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: llvm-tools-preview
+
+      # ----------------------------------------
+      # Step 4: Install cargo-llvm-cov
+      # ----------------------------------------
+      - name: Install cargo-llvm-cov
+        uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-llvm-cov
+
+      # ----------------------------------------
+      # Step 5: Cache Cargo builds
+      # ----------------------------------------
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/rust-toolchain') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      # ----------------------------------------
+      # Step 6: Generate coverage
+      # ----------------------------------------
+      - name: cargo llvm-cov
+        run: cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
+
+      # ----------------------------------------
+      # Step 7: Analyze with SonarCloud
+      # ----------------------------------------
+      - name: Analyze with SonarCloud
+        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
+
+        # You can pin the exact commit or the version.
+        # uses: SonarSource/sonarcloud-github-action@v2.2.0
+        uses: SonarSource/sonarcloud-github-action@4006f663ecaf1f8093e8e4abb9227f6041f52216
+        with:
+          # Additional arguments for the SonarScanner CLI
+          args: |
+            -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+            -Dsonar.sources=.
+            -Dsonar.tests=.
+            -Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs
+            -Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**
+            -Dsonar.rust.lcov.reportPaths=lcov.info
+
+      - name: SonarCloud skipped (missing secrets)
+        if: ${{ env.SONAR_TOKEN == '' || env.SONAR_PROJECT_KEY == '' || env.SONAR_ORGANIZATION == '' }}
+        run: echo "Skipping SonarCloud (missing SONAR_TOKEN / SONAR_PROJECT_KEY / SONAR_ORGANIZATION)."
