@@ -137,10 +137,12 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Generate OWASP SCP + CWE + Code mapping tables.
 
 ## Phase 7: CI & Quality Gates
-- [ ] Add CI step: `cargo fmt --check`.
+- [X] Add CI step: `cargo fmt --check`.
 - [ ] Add CI step: `cargo clippy --all-targets --all-features`.
 - [ ] Add CI step: `cargo test`.
 - [ ] Add CI step: check every `unsafe` block has CWE reference.
+- [ ] Configure CodeQL to fail on certain severity levels on pull request checks.  
+- [ ] Consider adding tools that post scan summaries or annotated results directly into PRs (e.g., SARIF-to-comment solutions). [GitHub Marketplace](https://github.com/marketplace/actions/sarif-to-comment-action)
 
 ## Phase 8: IO Sources
 - [X] Add `ai-forensics-io` crate for local file inputs.
