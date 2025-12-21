@@ -137,7 +137,7 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Generate OWASP SCP + CWE + Code mapping tables.
 
 ## Phase 7: CI & Quality Gates
-- [ ] Add CI step: `cargo fmt --check`.
+- [X] Add CI step: `cargo fmt --check`.
 - [ ] Add CI step: `cargo clippy --all-targets --all-features`.
 - [ ] Add CI step: `cargo test`.
 - [ ] Add CI step: check every `unsafe` block has CWE reference.
