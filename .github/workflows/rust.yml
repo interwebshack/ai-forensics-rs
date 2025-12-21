@@ -16,6 +16,9 @@ on:
       - main
       - develop
 
+env:
+  CARGO_TERM_COLOR: always
+  
 jobs:
   fmt:
     name: Rustfmt check
