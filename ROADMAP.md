@@ -88,12 +88,17 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Add `--output` and `--output-file` for text/json/sarif/html.
 - [ ] Add `--output-destination` to support `stdout|stderr|file` (default stdout).
 - [ ] Add `--output-dir` for multi-file outputs (future HTML assets or bundles).
+- [ ] Add `--output-template` for custom text report formatting (safe tokens only).
 - [ ] Add `--show-contents` (header + tensor metadata) output mode.
 - [ ] Add `--show-header` to include header JSON only.
 - [ ] Add `--show-metadata` to include tensor metadata only.
 - [ ] Add `--show-bytes` to include raw tensor bytes (hex or base64) with size caps.
+- [ ] Add `--max-bytes-per-tensor` and `--max-total-bytes` CLI flags for byte caps.
+- [ ] Add `--redact-metadata` to hide `__metadata__` values in reports.
 - [ ] Add `--show-tree` to render tensor name hierarchy as a tree.
 - [ ] Add `--coverage` to report address-space coverage (summary + ranges).
+- [ ] Add `--summary` mode for compact report output.
+- [ ] Add `--fail-on-warning` to treat warnings as non-zero exit codes.
 - [ ] Add tests for CLI output selection.
 
 ### 4.2 Report rendering
@@ -109,12 +114,14 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Add tree rendering for tensor names with counts per node.
 - [ ] Add address-space coverage table and gaps/overlaps summary.
 - [ ] Add unit tests for rendering helpers.
+- [ ] Add report schema document and version it for JSON/SARIF/HTML.
 
 ## Phase 5: Integration Tests
 - [ ] Add end-to-end test with valid safetensors file.
 - [ ] Add end-to-end test with invalid header length.
 - [ ] Add end-to-end test with external reference detection.
 - [ ] Add CLI integration test (spawn `aifx`).
+- [ ] Add tests for verbose logging level toggles.
 
 ## Phase 6: Documentation & Diagrams
 - [ ] Add C4 context diagram (PlantUML).
@@ -124,6 +131,7 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Add sequence diagram for inspect happy path.
 - [ ] Add sequence diagram for inspect unhappy path (parse error).
 - [ ] Add README section describing supported formats and versioning.
+- [ ] Add format detection policy documentation (no extension trust).
 - [ ] Update `docs/SECURITY.md` with implemented rules and CWE links.
 - [ ] Update `SECURITY_TRACEABILITY.md` and `SECURITY_CWE_TRACEABILITY.csv`.
 - [ ] Generate OWASP SCP + CWE + Code mapping tables.
