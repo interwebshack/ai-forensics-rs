@@ -523,7 +523,7 @@ fn build_tree(names: &[String]) -> Vec<TreeNode> {
                 prefix.push('.');
             }
             prefix.push_str(part);
-            let node = current.entry(prefix.clone()).or_insert_with(Node::default);
+            let node = current.entry(prefix.clone()).or_default();
             node.count += 1;
             current = &mut node.children;
         }
