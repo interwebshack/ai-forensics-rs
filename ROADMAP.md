@@ -87,6 +87,8 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Add verbose logging support with structured logs (no print statements).
 - [ ] Add `--output` and `--output-file` for text/json/sarif/html.
 - [ ] Add `--show-contents` (header + tensor metadata) output mode.
+- [ ] Add `--show-header` to include header JSON only.
+- [ ] Add `--show-metadata` to include tensor metadata only.
 - [ ] Add `--show-bytes` to include raw tensor bytes (hex or base64) with size caps.
 - [ ] Add `--show-tree` to render tensor name hierarchy as a tree.
 - [ ] Add `--coverage` to report address-space coverage (summary + ranges).
