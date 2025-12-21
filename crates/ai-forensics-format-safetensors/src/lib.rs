@@ -46,12 +46,20 @@ pub fn inspect_source(
     let parsed = parse_header_entries(header_obj, config)?;
     validate_ranges(&parsed.tensors, header_end, file_len)?;
     let total_declared_bytes = sum_declared_bytes(&parsed.tensors)?;
-    let findings = build_findings(parsed.metadata_value.as_ref(), &config.external_reference_policy);
+    let findings = build_findings(
+        parsed.metadata_value.as_ref(),
+        &config.external_reference_policy,
+    );
     let compatibility = build_compatibility(&parsed.dtypes_used);
 
     let mut tensor_metadata = parsed.tensor_metadata;
-    let contents =
-        build_contents(options, reader.as_mut(), header_end, &header_json, &mut tensor_metadata)?;
+    let contents = build_contents(
+        options,
+        reader.as_mut(),
+        header_end,
+        &header_json,
+        &mut tensor_metadata,
+    )?;
     let tree = build_tree_option(options, &parsed.tensor_names);
     let coverage = build_coverage_option(
         options,
@@ -175,10 +183,7 @@ fn parse_header_entries(
     })
 }
 
-fn build_findings(
-    metadata: Option<&Value>,
-    policy: &ExternalReferencePolicy,
-) -> Vec<Finding> {
+fn build_findings(metadata: Option<&Value>, policy: &ExternalReferencePolicy) -> Vec<Finding> {
     metadata
         .map(|value| check_external_references(value, policy))
         .unwrap_or_default()
@@ -205,7 +210,10 @@ fn build_contents(
     }))
 }
 
-fn build_tree_option(options: &InspectionOptions, tensor_names: &[String]) -> Option<Vec<TreeNode>> {
+fn build_tree_option(
+    options: &InspectionOptions,
+    tensor_names: &[String],
+) -> Option<Vec<TreeNode>> {
     options.include_tree.then(|| build_tree(tensor_names))
 }
 
