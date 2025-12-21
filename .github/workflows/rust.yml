@@ -10,7 +10,10 @@
 name: Rust
 
 on:
+  # Manual trigger
   workflow_dispatch:
+
+  # Run on PRs targeting main and develop
   pull_request:
     branches:
       - main

@@ -11,13 +11,18 @@
 name: CodeQL Security Scan
 
 on:
+  # Manual trigger
   workflow_dispatch:
+
+  # Run on PRs targeting main and develop
   pull_request:
     branches:
       - main
       - develop
+
+  # Weekly scheduled scan (Monday 03:00 UTC)
   schedule:
-    - cron: '0 3 * * 1'  # Weekly Monday at 3 AM UTC
+    - cron: '0 3 * * 1'
 
 jobs:
   analyze:
