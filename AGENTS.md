@@ -51,6 +51,7 @@ AI Forensics is a Rust 2021 workspace for inspecting AI model artifacts and prov
 - Add dataflow and sequence diagrams per feature.
 - Include happy and unhappy path diagrams for critical flows.
 - Maintain system engineering requirements in `docs/requirements/`.
+- Keep Separation of Concerns guidance in `docs/architecture/separation_of_concerns.md`.
 
 ## Conventions
 - ASCII-only edits unless the file already contains Unicode.
