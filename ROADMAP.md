@@ -3,65 +3,65 @@
 This roadmap is organized by phases and categories. Each checkbox is a small, testable step.
 
 ## Phase 0: Project Hygiene
-- [ ] Verify workspace metadata in `Cargo.toml` (name, edition, license).
-- [ ] Confirm `AGENTS.md` matches current goals and security posture.
-- [ ] Normalize docs folder layout (`docs/architecture`, `docs/safetensor`).
-- [ ] Add a short “Open Questions” section in `README.md`.
+- [X] Verify workspace metadata in `Cargo.toml` (name, edition, license).
+- [X] Confirm `AGENTS.md` matches current goals and security posture.
+- [X] Normalize docs folder layout (`docs/architecture`, `docs/safetensor`).
+- [ ] Add a short ƒ?oOpen Questionsƒ?? section in `README.md`.
 
 ## Phase 1: Core Domain Model (TDD)
 ### 1.1 Report model
 - [ ] Add `InspectionReport` summary fields (format, version compatibility, findings count).
-- [ ] Add `Finding` model for rule id, severity, and message.
-- [ ] Add `FindingSeverity` enum mapping to CLI and SARIF levels.
-- [ ] Add unit tests for `InspectionReport::has_errors`.
+- [X] Add `Finding` model for rule id, severity, and message.
+- [X] Add `FindingSeverity` enum mapping to CLI and SARIF levels.
+- [X] Add unit tests for `InspectionReport::has_errors`.
 
 ### 1.2 Configuration model
-- [ ] Add `InspectionConfig` defaults from spec (header size, tensor count).
-- [ ] Add per-rule severity config for warnings vs. errors.
+- [X] Add `InspectionConfig` defaults from spec (header size, tensor count).
+- [X] Add per-rule severity config for warnings vs. errors.
 - [ ] Add unit tests verifying default values.
 
 ### 1.3 Error model
-- [ ] Add `InspectionError` variants for I/O, format, unsupported, internal.
-- [ ] Add conversion from `std::io::Error`.
+- [X] Add `InspectionError` variants for I/O, format, unsupported, internal.
+- [X] Add conversion from `std::io::Error`.
 - [ ] Add tests for error display formatting.
 
 ## Phase 2: Safetensors Parsing (TDD)
 ### 2.1 Header and JSON parsing
-- [ ] Parse header length (u64 LE) without reading full file.
-- [ ] Validate header length > 0.
-- [ ] Validate header length <= configured max.
-- [ ] Validate header length does not exceed file size.
-- [ ] Parse header JSON as UTF-8 object.
-- [ ] Reject non-object JSON headers.
-- [ ] Reject invalid UTF-8 or invalid JSON.
-- [ ] Reject non-object `__metadata__`.
+- [X] Parse header length (u64 LE) without reading full file.
+- [X] Validate header length > 0.
+- [X] Validate header length <= configured max.
+- [X] Validate header length does not exceed file size.
+- [X] Parse header JSON as UTF-8 object.
+- [X] Reject non-object JSON headers.
+- [X] Reject invalid UTF-8 or invalid JSON.
+- [X] Reject non-object `__metadata__`.
 
 ### 2.2 Tensor schema validation
-- [ ] Validate each tensor entry is an object.
-- [ ] Validate `dtype` is present and allowed.
-- [ ] Validate `shape` is an array of integers.
-- [ ] Validate `data_offsets` has exactly 2 integers.
-- [ ] Validate `start < end`.
-- [ ] Validate `shape * dtype_size == data_offsets length`.
-- [ ] Reject integer overflow in any calculation.
+- [X] Validate each tensor entry is an object.
+- [X] Validate `dtype` is present and allowed.
+- [X] Validate `shape` is an array of integers.
+- [X] Validate `data_offsets` has exactly 2 integers.
+- [X] Validate `start < end`.
+- [X] Validate `shape * dtype_size == data_offsets length`.
+- [X] Reject integer overflow in any calculation.
 
 ### 2.3 Range validation
-- [ ] Validate all ranges are within file bounds.
-- [ ] Validate ranges do not overlap.
+- [X] Validate all ranges are within file bounds.
+- [X] Validate ranges do not overlap.
 - [ ] Add optional warning if ranges are not monotonic.
 
 ### 2.4 Version compatibility (capability-based)
-- [ ] Define supported dtypes per spec in a single map.
-- [ ] Derive minimum compatible version from dtype set.
-- [ ] Report compatible versions list in `InspectionReport`.
-- [ ] Add tests for `COMPLEX64` -> `0.7.0` and `U16/U32/U64` -> `0.6.1`.
+- [X] Define supported dtypes per spec in a single map.
+- [X] Derive minimum compatible version from dtype set.
+- [X] Report compatible versions list in `InspectionReport`.
+- [X] Add tests for `COMPLEX64` -> `0.7.0` and `U16/U32/U64` -> `0.6.1`.
 
 ## Phase 3: Security Rules (CWE / OWASP)
 ### 3.1 CWE-73 (external reference / path controls)
-- [ ] Detect `http://`, `https://`, `s3://` in metadata values.
-- [ ] Detect absolute paths (`/`, `C:\`, `\\server`).
+- [X] Detect `http://`, `https://`, `s3://` in metadata values.
+- [X] Detect absolute paths (`/`, `C:\`, `\\server`).
 - [ ] Detect relative traversal patterns (`../`, `..\\`) and path separators.
-- [ ] Make severity configurable (warning or error).
+- [X] Make severity configurable (warning or error).
 - [ ] Add tests for each pattern.
 
 ### 3.2 CWE-116 (output encoding)
@@ -81,43 +81,43 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 
 ## Phase 4: CLI & Reporting
 ### 4.1 CLI behavior
-- [ ] `aifx` with no args prints help.
+- [X] `aifx` with no args prints help.
 - [ ] `aifx inspect <file>` returns exit code based on findings.
-- [ ] Add user-friendly error messages for missing files and invalid formats.
-- [ ] Add verbose logging support with structured logs (no print statements).
-- [ ] Add `--output` and `--output-file` for text/json/sarif/html.
+- [X] Add user-friendly error messages for missing files and invalid formats.
+- [X] Add verbose logging support with structured logs (no print statements).
+- [X] Add `--output` and `--output-file` for text/json/sarif/html.
 - [ ] Add `--output-destination` to support `stdout|stderr|file` (default stdout).
 - [ ] Add `--output-dir` for multi-file outputs (future HTML assets or bundles).
 - [ ] Add `--output-template` for custom text report formatting (safe tokens only).
-- [ ] Add `--show-contents` (header + tensor metadata) output mode.
+- [X] Add `--show-contents` (header + tensor metadata) output mode.
 - [ ] Add `--show-header` to include header JSON only.
 - [ ] Add `--show-metadata` to include tensor metadata only.
-- [ ] Add `--show-bytes` to include raw tensor bytes (hex or base64) with size caps.
+- [X] Add `--show-bytes` to include raw tensor bytes (hex or base64) with size caps.
 - [ ] Add `--max-bytes-per-tensor` and `--max-total-bytes` CLI flags for byte caps.
 - [ ] Add `--redact-metadata` to hide `__metadata__` values in reports.
-- [ ] Add `--show-tree` to render tensor name hierarchy as a tree.
-- [ ] Add `--coverage` to report address-space coverage (summary + ranges).
+- [X] Add `--show-tree` to render tensor name hierarchy as a tree.
+- [X] Add `--coverage` to report address-space coverage (summary + ranges).
 - [ ] Add `--summary` mode for compact report output.
 - [ ] Add `--fail-on-warning` to treat warnings as non-zero exit codes.
 - [ ] Add tests for CLI output selection.
 
 ### 4.2 Report rendering
-- [ ] Text report includes format + min version + findings.
-- [ ] JSON report is `InspectionReport` serialized.
-- [ ] SARIF report contains tool info + findings.
-- [ ] HTML report embeds JSON and renders findings.
-- [ ] Text report optionally includes header JSON and tensor metadata.
-- [ ] JSON report includes header JSON and tensor metadata when requested.
-- [ ] HTML report optionally renders header JSON and tensor metadata.
+- [X] Text report includes format + min version + findings.
+- [X] JSON report is `InspectionReport` serialized.
+- [X] SARIF report contains tool info + findings.
+- [X] HTML report embeds JSON and renders findings.
+- [X] Text report optionally includes header JSON and tensor metadata.
+- [X] JSON report includes header JSON and tensor metadata when requested.
+- [X] HTML report optionally renders header JSON and tensor metadata.
 - [ ] Decide whether SARIF should include content details or only findings.
-- [ ] Add optional raw bytes encoding (hex/base64) output with truncation.
-- [ ] Add tree rendering for tensor names with counts per node.
-- [ ] Add address-space coverage table and gaps/overlaps summary.
+- [X] Add optional raw bytes encoding (hex/base64) output with truncation.
+- [X] Add tree rendering for tensor names with counts per node.
+- [X] Add address-space coverage table and gaps/overlaps summary.
 - [ ] Add unit tests for rendering helpers.
 - [ ] Add report schema document and version it for JSON/SARIF/HTML.
 
 ## Phase 5: Integration Tests
-- [ ] Add end-to-end test with valid safetensors file.
+- [X] Add end-to-end test with valid safetensors file.
 - [ ] Add end-to-end test with invalid header length.
 - [ ] Add end-to-end test with external reference detection.
 - [ ] Add CLI integration test (spawn `aifx`).
@@ -143,7 +143,7 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [ ] Add CI step: check every `unsafe` block has CWE reference.
 
 ## Phase 8: IO Sources
-- [ ] Add `ai-forensics-io` crate for local file inputs.
-- [ ] Define `ModelSource` interface for future HTTP/S3 sources.
-- [ ] Add unit tests for local file source open and length reporting.
+- [X] Add `ai-forensics-io` crate for local file inputs.
+- [X] Define `ModelSource` interface for future HTTP/S3 sources.
+- [X] Add unit tests for local file source open and length reporting.
 - [ ] Add roadmap entries for HTTP and S3 adapters (future).
