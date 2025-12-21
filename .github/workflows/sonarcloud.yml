@@ -45,14 +45,26 @@
 name: Analyze with SonarCloud
 
 on:
+  # Manual trigger
   workflow_dispatch:
+
+  # Run on PRs targeting main and develop
   pull_request:
     branches:
       - main
       - develop
-  schedule:
-    - cron: '0 3 * * 1'  # Weekly Monday at 3 AM UTC
 
+  # Weekly scheduled scan (Monday 03:00 UTC)
+  schedule:
+    - cron: '0 3 * * 1'
+
+# ------------------------------------------------------------------------------
+# Permissions
+# ------------------------------------------------------------------------------
+# contents: read        → required to clone repository
+# pull-requests: read   → allows SonarCloud PR decoration
+# NOTE: security-events: write is implicitly required for SARIF upload
+#       (GitHub enables it automatically for codeql-action/upload-sarif)
 permissions:
   contents: read
   pull-requests: read # allows SonarCloud to decorate PRs with analysis results
@@ -61,15 +73,18 @@ jobs:
   sonarcloud:
     runs-on: ubuntu-latest
 
+    # ----------------------------------------------------------------------------
+    # Environment variables (from repository secrets)
+    # ----------------------------------------------------------------------------
     env:
       SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
       SONAR_PROJECT_KEY: ${{ secrets.SONAR_PROJECT_KEY }}
       SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }} # Generate a token on Sonarcloud.io, add it to the secrets of this repo with the name SONAR_TOKEN (Settings > Secrets > Actions > add new repository secret)
 
     steps:
-      # ----------------------------------------
-      # Step 1: Check Secrets
-      # ----------------------------------------
+      # --------------------------------------------------------------------------
+      # Step 1: Verify required SonarCloud secrets are present (safe logging)
+      # --------------------------------------------------------------------------
       - name: Check Sonar secrets (safe)
 
         run: |
@@ -77,34 +92,37 @@ jobs:
           test -n "$SONAR_PROJECT_KEY" && echo "SONAR_PROJECT_KEY is set" || echo "SONAR_PROJECT_KEY is NOT set"
           test -n "$SONAR_TOKEN" && echo "SONAR_TOKEN is set" || echo "SONAR_TOKEN is NOT set"
 
-      # ----------------------------------------
-      # Step 2: Checkout source code
-      # ----------------------------------------
+      # --------------------------------------------------------------------------
+      # Step 2: Checkout repository source code
+      # fetch-depth: 0 ensures full git history for Sonar analysis
+      # --------------------------------------------------------------------------
       - name: Checkout
         uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
-      # ----------------------------------------
-      # Step 3: Install Rust (llvm-cov)
-      # ----------------------------------------
-        # https://github.com/dtolnay/rust-toolchain
+      # --------------------------------------------------------------------------
+      # Step 3: Install Rust toolchain (from rust-toolchain.toml)
+      # Includes LLVM tools for coverage support
+      # ---------------------------------------------------------------------------
       - name: Install Rust (rust-toolchain.toml)
         uses: dtolnay/rust-toolchain@stable
         with:
           components: llvm-tools-preview
 
-      # ----------------------------------------
+      # --------------------------------------------------------------------------
       # Step 4: Install cargo-llvm-cov
-      # ----------------------------------------
+      # Used to generate LCOV coverage data for SonarCloud
+      # --------------------------------------------------------------------------
       - name: Install cargo-llvm-cov
         uses: taiki-e/install-action@v2
         with:
           tool: cargo-llvm-cov
 
-      # ----------------------------------------
-      # Step 5: Cache Cargo builds
-      # ----------------------------------------
+      # --------------------------------------------------------------------------
+      # Step 5: Cache Cargo dependencies and build artifacts
+      # Speeds up subsequent workflow runs
+      # --------------------------------------------------------------------------
       - name: Cache Cargo
         uses: actions/cache@v4
         with:
@@ -116,15 +134,17 @@ jobs:
           restore-keys: |
             ${{ runner.os }}-cargo-
 
-      # ----------------------------------------
-      # Step 6: Generate coverage
-      # ----------------------------------------
+      # --------------------------------------------------------------------------
+      # Step 6: Generate Rust code coverage in LCOV format
+      # Output file is consumed by SonarCloud
+      # --------------------------------------------------------------------------
       - name: cargo llvm-cov
         run: cargo llvm-cov --all-features --workspace --lcov --output-path lcov.info
 
-      # ----------------------------------------
-      # Step 7: Analyze with SonarCloud
-      # ----------------------------------------
+      # --------------------------------------------------------------------------
+      # Step 7: Run SonarCloud analysis
+      # Uploads code, metrics, coverage, and issues to SonarCloud
+      # --------------------------------------------------------------------------
       - name: Analyze with SonarCloud
         if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
 
@@ -142,6 +162,58 @@ jobs:
             -Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**
             -Dsonar.rust.lcov.reportPaths=lcov.info
 
+      # --------------------------------------------------------------------------
+      # Step 8: Fallback message if SonarCloud is skipped due to missing secrets
+      # --------------------------------------------------------------------------
       - name: SonarCloud skipped (missing secrets)
         if: ${{ env.SONAR_TOKEN == '' || env.SONAR_PROJECT_KEY == '' || env.SONAR_ORGANIZATION == '' }}
         run: echo "Skipping SonarCloud (missing SONAR_TOKEN / SONAR_PROJECT_KEY / SONAR_ORGANIZATION)."
+
+      # --------------------------------------------------------------------------
+      # Step 9: Setup Python runtime for SARIF export tooling
+      # --------------------------------------------------------------------------
+      - name: Setup Python (for sonar-tools)
+        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      # --------------------------------------------------------------------------
+      # Step 10: Install sonar-tools (community exporter)
+      # Used to pull findings from SonarCloud and emit SARIF
+      # --------------------------------------------------------------------------
+      - name: Install sonar-tools
+        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
+        run: python -m pip install --upgrade pip sonar-tools
+
+      # --------------------------------------------------------------------------
+      # Step 11: Export SonarCloud issues as SARIF
+      # Filters to BUG and VULNERABILITY only to reduce noise in GitHub Security tab
+      # --------------------------------------------------------------------------
+      - name: Export SonarCloud findings as SARIF
+        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
+        env:
+          SONAR_HOST_URL: https://sonarcloud.io
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          # Export only bugs + vulnerabilities to keep GitHub Code Scanning noise down.
+          # Remove --sarifNoCustomProperties if you want extra Sonar metadata in SARIF.
+          sonar-findings-export \
+            -k "${SONAR_PROJECT_KEY}" \
+            --types VULNERABILITY,BUG \
+            --format sarif \
+            --sarifNoCustomProperties \
+            -f sonarcloud.sarif
+
+      # --------------------------------------------------------------------------
+      # Step 12: Upload SARIF to GitHub Code Scanning
+      # Results appear under Security → Code scanning
+      # Skipped automatically for forked PRs
+      # --------------------------------------------------------------------------
+      - name: Upload SARIF to GitHub Code Scanning
+        # Uploading SARIF doesn’t work for PRs from forks because they won’t have security-events:write
+        if: ${{ env.SONAR_TOKEN != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
+        uses: github/codeql-action/upload-sarif@v3
+        with:
+          sarif_file: sonarcloud.sarif
+          category: sonarcloud
