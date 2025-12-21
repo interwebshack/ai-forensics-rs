@@ -200,6 +200,7 @@ jobs:
           # Remove --sarifNoCustomProperties if you want extra Sonar metadata in SARIF.
           sonar-findings-export \
             -k "${SONAR_PROJECT_KEY}" \
+            -o "${SONAR_ORGANIZATION}" \
             --types VULNERABILITY,BUG \
             --format sarif \
             --sarifNoCustomProperties \
