@@ -38,7 +38,7 @@ jobs:
       # ----------------------------------------
       - name: Install Rust (rust-toolchain.toml)
         # https://github.com/dtolnay/rust-toolchain
-        uses: dtolnay/rust-toolchain@v1
+        uses: dtolnay/rust-toolchain@1.91.1
         with:
           components: rustfmt
 
@@ -80,7 +80,7 @@ jobs:
       # ----------------------------------------
       - name: Install Rust (rust-toolchain.toml)
         # https://github.com/dtolnay/rust-toolchain
-        uses: dtolnay/rust-toolchain@v1
+        uses: dtolnay/rust-toolchain@1.91.1
         with:
           components: clippy
 
