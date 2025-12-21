@@ -129,12 +129,7 @@ pub fn inspect_source(
 
     if options.include_contents {
         if options.include_bytes {
-            attach_tensor_bytes(
-                reader.as_mut(),
-                header_end,
-                options,
-                &mut tensor_metadata,
-            )?;
+            attach_tensor_bytes(reader.as_mut(), header_end, options, &mut tensor_metadata)?;
         }
 
         contents = Some(SafetensorsContents {
