@@ -57,10 +57,10 @@ jobs:
       # Uncomment if your project needs to be built before analysis
       # ----------------------------------------
       - name: Autobuild project
-        uses: github/codeql-action/autobuild@v3
+        uses: github/codeql-action/autobuild@v4
 
       # ----------------------------------------
       # 🧠 Step 4: Run CodeQL Analysis
       # ----------------------------------------
       - name: Analyze with CodeQL
-        uses: github/codeql-action/analyze@v3
+        uses: github/codeql-action/analyze@v4
