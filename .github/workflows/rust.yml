@@ -36,9 +36,9 @@ jobs:
       # ----------------------------------------
       # Step 2: Install Rust (rustfmt)
       # ----------------------------------------
-      - name: Install Rust (rust-toolchain.toml)
         # https://github.com/dtolnay/rust-toolchain
-        uses: dtolnay/rust-toolchain@1.91.1
+      - name: Install Rust (rust-toolchain.toml)
+        uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt
 
@@ -78,9 +78,9 @@ jobs:
       # ----------------------------------------
       # Step 2: Install Rust (clippy)
       # ----------------------------------------
+      # https://github.com/dtolnay/rust-toolchain
       - name: Install Rust (rust-toolchain.toml)
-        # https://github.com/dtolnay/rust-toolchain
-        uses: dtolnay/rust-toolchain@1.91.1
+        uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
 
