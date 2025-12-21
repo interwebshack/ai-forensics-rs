@@ -47,29 +47,15 @@ jobs:
       # ----------------------------------------
       # Step 1: Check Secrets
       # ----------------------------------------
-      - name: Check if SONAR_ORGANIZATION exists
-        if: ${{ secrets.SONAR_ORGANIZATION != '' }}
-        run: echo "SONAR_ORGANIZATION is set"
-
-      - name: Check if SONAR_ORGANIZATION is missing
-        if: ${{ secrets.SONAR_ORGANIZATION == '' }}
-        run: echo "SONAR_ORGANIZATION is NOT set"
-
-      - name: Check if SONAR_PROJECT_KEY exists
-        if: ${{ secrets.SONAR_PROJECT_KEY != '' }}
-        run: echo "SONAR_PROJECT_KEY is set"
-
-      - name: Check if SONAR_PROJECT_KEY is missing
-        if: ${{ secrets.SONAR_PROJECT_KEY == '' }}
-        run: echo "SONAR_PROJECT_KEY is NOT set"
-
-      - name: Check if SONAR_TOKEN exists
-        if: ${{ secrets.SONAR_TOKEN != '' }}
-        run: echo "SONAR_TOKEN is set"
-
-      - name: Check if SONAR_TOKEN is missing
-        if: ${{ secrets.SONAR_TOKEN == '' }}
-        run: echo "SONAR_TOKEN is NOT set"
+      - name: Check Sonar secrets (safe)
+        env:
+          SONAR_ORGANIZATION: ${{ secrets.SONAR_ORGANIZATION }}
+          SONAR_PROJECT_KEY: ${{ secrets.SONAR_PROJECT_KEY }}
+          SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+        run: |
+          test -n "$SONAR_ORGANIZATION" && echo "SONAR_ORGANIZATION is set" || echo "SONAR_ORGANIZATION is NOT set"
+          test -n "$SONAR_PROJECT_KEY" && echo "SONAR_PROJECT_KEY is set" || echo "SONAR_PROJECT_KEY is NOT set"
+          test -n "$SONAR_TOKEN" && echo "SONAR_TOKEN is set" || echo "SONAR_TOKEN is NOT set"
 
       # ----------------------------------------
       # Step 2: Checkout source code
