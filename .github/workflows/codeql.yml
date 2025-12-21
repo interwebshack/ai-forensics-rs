@@ -11,8 +11,11 @@
 name: CodeQL Security Scan
 
 on:
-  push:
+  workflow_dispatch:
   pull_request:
+    branches:
+      - main
+      - develop
   schedule:
     - cron: '0 3 * * 1'  # Weekly Monday at 3 AM UTC
 
