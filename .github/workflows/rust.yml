@@ -7,7 +7,7 @@
 # - clippy lints (fails on warnings)
 # Uses caching to speed up Cargo builds.
 # ----------------------------------------
-name: CI
+name: Rust
 
 on:
   workflow_dispatch:
