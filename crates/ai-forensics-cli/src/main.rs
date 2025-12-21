@@ -65,9 +65,9 @@ fn main() {
 
 fn run(cli: Cli) -> Result<(), InspectionError> {
     let Some(command) = cli.command else {
-        Cli::command()
-            .print_help()
-            .map_err(|error| InspectionError::Internal(format!("failed to render help: {}", error)))?;
+        Cli::command().print_help().map_err(|error| {
+            InspectionError::Internal(format!("failed to render help: {}", error))
+        })?;
         return Ok(());
     };
 
@@ -90,7 +90,8 @@ fn run(cli: Cli) -> Result<(), InspectionError> {
             {
                 info!("content display options are ignored for SARIF output");
             }
-            let options = build_options(show_contents, show_bytes, show_tree, coverage, bytes_format);
+            let options =
+                build_options(show_contents, show_bytes, show_tree, coverage, bytes_format);
             let report = inspect_source(&source, &InspectionConfig::default(), &options)?;
             let rendered = render_report(&report, output)?;
             write_output(&rendered, output_file)?;
@@ -176,14 +177,8 @@ fn render_text(report: &ai_forensics_core::InspectionReport) -> String {
     if let Some(coverage) = &report.coverage {
         output.push_str("Address coverage:\n");
         output.push_str(&format!("  file bytes: {}\n", coverage.file_len));
-        output.push_str(&format!(
-            "  covered bytes: {}\n",
-            coverage.covered_bytes
-        ));
-        output.push_str(&format!(
-            "  full coverage: {}\n",
-            coverage.full_coverage
-        ));
+        output.push_str(&format!("  covered bytes: {}\n", coverage.covered_bytes));
+        output.push_str(&format!("  full coverage: {}\n", coverage.full_coverage));
         output.push_str(&format!("  overlaps: {}\n", coverage.overlaps));
         output.push_str("  ranges:\n");
         for range in &coverage.ranges {
@@ -250,8 +245,13 @@ fn render_html(report: &ai_forensics_core::InspectionReport) -> Result<String, I
     html.push_str(".badge{display:inline-block; padding:0.2rem 0.5rem; border-radius:0.25rem; background:#333; color:#fff;}\n");
     html.push_str(".finding{border:1px solid #ccc; padding:0.5rem; margin:0.5rem 0;}\n");
     html.push_str("pre{background:#f5f5f5; padding:0.5rem; overflow:auto;}\n");
-    html.push_str("</style>\n</head>\n<body>\n<header><h1>AI Forensics Report</h1></header>\n<section>\n");
-    html.push_str(&format!("<p><strong>Format:</strong> {}</p>\n", report.format));
+    html.push_str(
+        "</style>\n</head>\n<body>\n<header><h1>AI Forensics Report</h1></header>\n<section>\n",
+    );
+    html.push_str(&format!(
+        "<p><strong>Format:</strong> {}</p>\n",
+        report.format
+    ));
     html.push_str(&format!(
         "<p><strong>Minimum version:</strong> {}</p>\n",
         report.compatibility.min_version
@@ -260,7 +260,9 @@ fn render_html(report: &ai_forensics_core::InspectionReport) -> Result<String, I
         "<p><strong>Total declared bytes:</strong> {}</p>\n",
         report.total_declared_bytes
     ));
-    html.push_str("</section>\n<section>\n<h2>Findings</h2>\n<div id=\"findings\"></div>\n</section>\n");
+    html.push_str(
+        "</section>\n<section>\n<h2>Findings</h2>\n<div id=\"findings\"></div>\n</section>\n",
+    );
     html.push_str("<section id=\"contents\" style=\"display:none;\">\n<h2>Contents</h2>\n<h3>Header JSON</h3>\n<pre id=\"header-json\"></pre>\n<h3>Tensor metadata</h3>\n<pre id=\"tensor-metadata\"></pre>\n</section>\n");
     html.push_str("<section id=\"tree\" style=\"display:none;\">\n<h2>Tensor tree</h2>\n<pre id=\"tensor-tree\"></pre>\n</section>\n");
     html.push_str("<section id=\"coverage\" style=\"display:none;\">\n<h2>Address coverage</h2>\n<pre id=\"coverage-text\"></pre>\n</section>\n");
@@ -347,7 +349,9 @@ fn write_output(content: &str, path: Option<PathBuf>) -> Result<(), InspectionEr
         }
         None => {
             let mut stdout = io::stdout();
-            stdout.write_all(content.as_bytes()).map_err(InspectionError::Io)?;
+            stdout
+                .write_all(content.as_bytes())
+                .map_err(InspectionError::Io)?;
         }
     }
 
