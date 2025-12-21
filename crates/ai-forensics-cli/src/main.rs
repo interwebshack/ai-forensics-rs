@@ -1,3 +1,4 @@
+use ai_forensics_cli::text_render::render_text;
 use ai_forensics_core::{BytesFormat, InspectionConfig, InspectionError, InspectionOptions};
 use ai_forensics_format_registry::inspect_source;
 use ai_forensics_io::LocalFileSource;
@@ -112,93 +113,6 @@ fn render_report(
         OutputFormat::Sarif => Ok(render_sarif(report)),
         OutputFormat::Html => Ok(render_html(report)?),
     }
-}
-
-fn render_text(report: &ai_forensics_core::InspectionReport) -> String {
-    let mut output = String::new();
-    output.push_str(&format!("Format: {}\n", report.format));
-    output.push_str(&format!(
-        "Compatibility mode: {}\n",
-        report.compatibility.mode
-    ));
-    output.push_str(&format!(
-        "Minimum version: {}\n",
-        report.compatibility.min_version
-    ));
-    output.push_str(&format!(
-        "Total declared bytes: {}\n",
-        report.total_declared_bytes
-    ));
-    output.push_str("Findings:\n");
-    if report.findings.is_empty() {
-        output.push_str("- none\n");
-    } else {
-        for finding in &report.findings {
-            output.push_str(&format!(
-                "- [{}] {}: {}\n",
-                format_severity(&finding.severity),
-                finding.code,
-                finding.message
-            ));
-        }
-    }
-
-    if let Some(contents) = &report.contents {
-        output.push_str("Header JSON:\n");
-        if let Ok(json) = serde_json::to_string_pretty(&contents.header) {
-            output.push_str(&json);
-            output.push('\n');
-        }
-        output.push_str("Tensor metadata:\n");
-        for tensor in &contents.tensors {
-            output.push_str(&format!(
-                "- {} dtype={} shape={:?} offsets=[{}, {}] bytes={}\n",
-                tensor.name,
-                tensor.dtype,
-                tensor.shape,
-                tensor.data_offsets[0],
-                tensor.data_offsets[1],
-                tensor.byte_len
-            ));
-            if let Some(bytes) = &tensor.bytes {
-                output.push_str(&format!("  data: {}\n", bytes));
-            }
-            if tensor.truncated.unwrap_or(false) {
-                output.push_str("  data: truncated\n");
-            }
-        }
-    }
-
-    if let Some(tree) = &report.tree {
-        output.push_str("Tensor tree:\n");
-        render_tree_text(tree, 0, &mut output);
-    }
-
-    if let Some(coverage) = &report.coverage {
-        output.push_str("Address coverage:\n");
-        output.push_str(&format!("  file bytes: {}\n", coverage.file_len));
-        output.push_str(&format!("  covered bytes: {}\n", coverage.covered_bytes));
-        output.push_str(&format!("  full coverage: {}\n", coverage.full_coverage));
-        output.push_str(&format!("  overlaps: {}\n", coverage.overlaps));
-        output.push_str("  ranges:\n");
-        for range in &coverage.ranges {
-            output.push_str(&format!(
-                "    - {} [{}..{}]\n",
-                range.name, range.start, range.end
-            ));
-        }
-        if !coverage.gaps.is_empty() {
-            output.push_str("  gaps:\n");
-            for gap in &coverage.gaps {
-                output.push_str(&format!(
-                    "    - {} [{}..{}]\n",
-                    gap.name, gap.start, gap.end
-                ));
-            }
-        }
-    }
-
-    output
 }
 
 fn render_sarif(report: &ai_forensics_core::InspectionReport) -> String {
@@ -358,29 +272,11 @@ fn write_output(content: &str, path: Option<PathBuf>) -> Result<(), InspectionEr
     Ok(())
 }
 
-fn format_severity(severity: &ai_forensics_core::FindingSeverity) -> &'static str {
-    match severity {
-        ai_forensics_core::FindingSeverity::Info => "INFO",
-        ai_forensics_core::FindingSeverity::Warning => "WARN",
-        ai_forensics_core::FindingSeverity::Error => "ERROR",
-    }
-}
-
 fn severity_to_sarif(severity: &ai_forensics_core::FindingSeverity) -> &'static str {
     match severity {
         ai_forensics_core::FindingSeverity::Info => "note",
         ai_forensics_core::FindingSeverity::Warning => "warning",
         ai_forensics_core::FindingSeverity::Error => "error",
-    }
-}
-
-fn render_tree_text(nodes: &[ai_forensics_core::TreeNode], indent: usize, output: &mut String) {
-    let pad = "  ".repeat(indent);
-    for node in nodes {
-        output.push_str(&format!("{}{}({})\n", pad, node.name, node.count));
-        if !node.children.is_empty() {
-            render_tree_text(&node.children, indent + 1, output);
-        }
     }
 }
 
