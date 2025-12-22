@@ -152,16 +152,54 @@ jobs:
       - name: Install SonarScanner
         if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
         run: |
+          cd "$RUNNER_TEMP"
           curl -sSLo sonar-scanner.zip https://binaries.sonarsource.com/Distribution/sonar-scanner-cli/sonar-scanner-cli-6.2.1.4610-linux-x64.zip
           unzip -q sonar-scanner.zip
           SCANNER_DIR=$(find . -maxdepth 1 -type d -name "sonar-scanner-*")
-          echo "$PWD/$SCANNER_DIR/bin" >> $GITHUB_PATH
+          echo "$RUNNER_TEMP/$SCANNER_DIR/bin" >> $GITHUB_PATH
 
       # --------------------------------------------------------------------------
       # Verify SonarScanner has been installed correctly
       # --------------------------------------------------------------------------
       - name: Verify SonarScanner
         run: sonar-scanner --version
+
+      # --------------------------------------------------------------------------
+      # Make sure clippy can run before we get to SonarScanner
+      # --------------------------------------------------------------------------
+      - name: cargo clippy (show errors + targets)
+        run: |
+          echo "PWD: $(pwd)"
+          echo "GITHUB_WORKSPACE: ${GITHUB_WORKSPACE}"
+          echo ""
+
+          echo "Top-level files/dirs:"
+          ls -la
+          echo ""
+
+          echo ".cargo directory (if present):"
+          ls -la .cargo || true
+          echo ""
+
+          echo ".cargo/config.toml (if present):"
+          sed -n '1,200p' .cargo/config.toml || echo "No .cargo/config.toml"
+          echo ""
+
+          echo "Rust toolchain:"
+          rustc --version
+          cargo --version
+          echo ""
+
+          echo "Default host target:"
+          rustc -vV | sed -n 's/^host: //p'
+          echo ""
+
+          echo "Installed Rust targets:"
+          rustup target list --installed
+          echo ""
+
+          echo "Running clippy..."
+          cargo clippy --workspace --all-targets --all-features
 
       # --------------------------------------------------------------------------
       # Run SonarScanner (runner)
@@ -176,7 +214,7 @@ jobs:
             -Dsonar.organization="${SONAR_ORGANIZATION}" \
             -Dsonar.sources=. \
             -Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs \
-            -Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/** \
+            -Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**,sonar-scanner*.zip,sonar-scanner-*/** \
             -Dsonar.rust.lcov.reportPaths=lcov.info
 
       # --------------------------------------------------------------------------
