@@ -14,9 +14,15 @@ on:
 
   # Run on PRs targeting main and develop
   pull_request:
-    branches:
-      - main
-      - develop
+    branches: [ main, develop ]
+
+  # Run on Pushes targeting main
+  push:
+    branches: [ main ]
+
+  # Weekly scheduled scan (Monday 03:00 UTC)
+  schedule:
+    - cron: '0 3 * * 1'
 
 env:
   CARGO_TERM_COLOR: always
