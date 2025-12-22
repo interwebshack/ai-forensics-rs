@@ -71,13 +71,13 @@ jobs:
       # Run clippy (GNU)
       # ----------------------------------------
       - name: Clippy (GNU)
-        env:
-          CARGO_BUILD_TARGET: x86_64-unknown-linux-gnu
         run: |
-          echo "CARGO_BUILD_TARGET=$CARGO_BUILD_TARGET"
+          rustup target add x86_64-unknown-linux-gnu
           rustc -vV | sed -n 's/^host: //p'
           cargo -vV
-          cargo clippy --workspace --all-targets --all-features
+          echo "Running clippy with explicit --target GNU"
+          cargo clippy --workspace --all-targets --all-features --target x86_64-unknown-linux-gnu
+          
           echo "Target dir check:"
           ls -la target/x86_64-unknown-linux-gnu || true
         # `--all-targets` lints tests, benches, and examples
@@ -88,13 +88,15 @@ jobs:
       # Run clippy (MUSL)
       # ----------------------------------------
       - name: Clippy (MUSL)
-        env:
-          CARGO_BUILD_TARGET: x86_64-unknown-linux-musl
         run: |
-          echo "CARGO_BUILD_TARGET=$CARGO_BUILD_TARGET"
+          rustup target add x86_64-unknown-linux-musl
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
           rustc -vV | sed -n 's/^host: //p'
           cargo -vV
-          cargo clippy --workspace --all-targets --all-features
+          echo "Running clippy with explicit --target MUSL"
+          cargo clippy --workspace --all-targets --all-features --target x86_64-unknown-linux-musl
+          
           echo "Target dir check:"
           ls -la target/x86_64-unknown-linux-musl || true
         # `--all-targets` lints tests, benches, and examples
