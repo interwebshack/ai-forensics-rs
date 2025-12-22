@@ -6,7 +6,7 @@ use std::io::Write;
 
 fn write_safetensors(header: &str, data_len: usize) -> tempfile::NamedTempFile {
     let mut file = tempfile::NamedTempFile::new().expect("tempfile");
-    let header_len = header.as_bytes().len() as u64;
+    let header_len = header.len() as u64;
     file.write_all(&header_len.to_le_bytes()).expect("write");
     file.write_all(header.as_bytes()).expect("write");
     file.write_all(&vec![0u8; data_len]).expect("write");
@@ -95,8 +95,10 @@ fn include_contents_exposes_header_and_metadata() {
     let file = write_safetensors(&header_text, 8);
     let source = LocalFileSource::new(file.path());
 
-    let mut options = InspectionOptions::default();
-    options.include_contents = true;
+    let options = InspectionOptions {
+        include_contents: true,
+        ..InspectionOptions::default()
+    };
 
     let report = inspect_source(&source, &InspectionConfig::default(), &options).expect("inspect");
     let contents = report.contents.expect("contents");
@@ -118,8 +120,10 @@ fn include_coverage_reports_ranges() {
     let file = write_safetensors(&header_text, 4);
     let source = LocalFileSource::new(file.path());
 
-    let mut options = InspectionOptions::default();
-    options.include_coverage = true;
+    let options = InspectionOptions {
+        include_coverage: true,
+        ..InspectionOptions::default()
+    };
 
     let report = inspect_source(&source, &InspectionConfig::default(), &options).expect("inspect");
     let coverage = report.coverage.expect("coverage");

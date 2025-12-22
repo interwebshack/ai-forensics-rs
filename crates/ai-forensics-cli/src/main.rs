@@ -326,14 +326,15 @@ fn build_options(
     coverage: bool,
     bytes_format: BytesFormatArg,
 ) -> InspectionOptions {
-    let mut options = InspectionOptions::default();
-    options.include_contents = show_contents || show_bytes;
-    options.include_bytes = show_bytes;
-    options.include_tree = show_tree;
-    options.include_coverage = coverage;
-    options.bytes_format = match bytes_format {
-        BytesFormatArg::Hex => BytesFormat::Hex,
-        BytesFormatArg::Base64 => BytesFormat::Base64,
-    };
-    options
+    InspectionOptions {
+        include_contents: show_contents || show_bytes,
+        include_bytes: show_bytes,
+        include_tree: show_tree,
+        include_coverage: coverage,
+        bytes_format: match bytes_format {
+            BytesFormatArg::Hex => BytesFormat::Hex,
+            BytesFormatArg::Base64 => BytesFormat::Base64,
+        },
+        ..InspectionOptions::default()
+    }
 }
