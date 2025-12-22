@@ -21,8 +21,9 @@ components = [
 # Targets to ensure cross-platform builds are supported.
 # Include Windows MSVC for native Windows GitHub runners.
 targets = [
-  "x86_64-unknown-linux-gnu",
   "x86_64-pc-windows-msvc",
+  "x86_64-unknown-linux-gnu",
+  "x86_64-unknown-linux-musl",
 ]
 
 # Optional: keep the toolchain minimal and predictable.
