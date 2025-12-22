@@ -148,6 +148,7 @@ jobs:
       # --------------------------------------------------------------------------
       # Install SonarScanner CLI (runs on the runner, can access cargo/clippy)
       # --------------------------------------------------------------------------
+      # Look for newer versions here https://binaries.sonarsource.com/?prefix=Distribution/sonar-scanner-cli/
       - name: Install SonarScanner
         if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
         run: |
