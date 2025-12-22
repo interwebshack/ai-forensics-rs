@@ -68,6 +68,7 @@ on:
 permissions:
   contents: read
   pull-requests: read # allows SonarCloud to decorate PRs with analysis results
+  security-events: write  # Needed to upload SARIF results to GitHub
 
 jobs:
   sonarcloud:
@@ -214,7 +215,7 @@ jobs:
       - name: Upload SARIF to GitHub Code Scanning
         # Uploading SARIF doesn’t work for PRs from forks because they won’t have security-events:write
         if: ${{ env.SONAR_TOKEN != '' && (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) }}
-        uses: github/codeql-action/upload-sarif@v3
+        uses: github/codeql-action/upload-sarif@v4
         with:
           sarif_file: sonarcloud.sarif
           category: sonarcloud
