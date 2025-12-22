@@ -14,16 +14,17 @@ on:
 
   # Run on PRs targeting main and develop
   pull_request:
-    branches:
-      - main
-      - develop
+    branches: [ main, develop ]
 
 env:
   CARGO_TERM_COLOR: always
   
 jobs:
-  clippy:
-    name: Clippy lint
+  # -------------------------------------------------
+  # Linux Clippy (GNU + MUSL)
+  # -------------------------------------------------
+  clippy-linux:
+    name: Clippy (Linux GNU + MUSL)
     runs-on: ubuntu-latest
 
     steps:
@@ -42,6 +43,15 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+
+      # ----------------------------------------
+      # Install MUSL tooling
+      # ----------------------------------------
+      - name: Install MUSL tooling
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y musl-tools
+          rustup target add x86_64-unknown-linux-musl
 
       # ----------------------------------------
       # Cache Cargo builds
@@ -63,7 +73,13 @@ jobs:
       - name: Clippy (GNU)
         env:
           CARGO_BUILD_TARGET: x86_64-unknown-linux-gnu
-        run: cargo clippy --workspace --all-targets --all-features
+        run: |
+          echo "CARGO_BUILD_TARGET=$CARGO_BUILD_TARGET"
+          rustc -vV | sed -n 's/^host: //p'
+          cargo -vV
+          cargo clippy --workspace --all-targets --all-features
+          echo "Target dir check:"
+          ls -la target/x86_64-unknown-linux-gnu || true
         # `--all-targets` lints tests, benches, and examples
         # `--all-features` ensures feature-gated code is checked
         # `--workspace` ensures all crates are checked
@@ -74,7 +90,55 @@ jobs:
       - name: Clippy (MUSL)
         env:
           CARGO_BUILD_TARGET: x86_64-unknown-linux-musl
-        run: cargo clippy --workspace --all-targets --all-features
+        run: |
+          echo "CARGO_BUILD_TARGET=$CARGO_BUILD_TARGET"
+          rustc -vV | sed -n 's/^host: //p'
+          cargo -vV
+          cargo clippy --workspace --all-targets --all-features
+          echo "Target dir check:"
+          ls -la target/x86_64-unknown-linux-musl || true
         # `--all-targets` lints tests, benches, and examples
         # `--all-features` ensures feature-gated code is checked
         # `--workspace` ensures all crates are checked
+
+  # -------------------------------------------------
+  # Windows Clippy (MSVC)
+  # -------------------------------------------------
+  clippy-windows:
+    name: Clippy (Windows MSVC)
+    runs-on: windows-latest
+
+    steps:
+      # ----------------------------------------
+      # Checkout source code
+      # ----------------------------------------
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+    
+      # ----------------------------------------
+      # Install Rust (clippy)
+      # ----------------------------------------
+      - name: Install Rust (rust-toolchain.toml)
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      # ----------------------------------------
+      # Cache Cargo builds
+      # ----------------------------------------
+      - name: Cache Cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            C:\Users\runneradmin\.cargo\registry
+            C:\Users\runneradmin\.cargo\git
+            target
+          key: windows-cargo-${{ hashFiles('**/Cargo.lock', '**/rust-toolchain.toml', '**/rust-toolchain') }}
+
+      # ----------------------------------------
+      # Run clippy (Windows)
+      # ----------------------------------------
+      - name: Clippy (Windows)
+        run: cargo clippy --workspace --all-targets --all-features
