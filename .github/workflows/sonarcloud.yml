@@ -148,9 +148,29 @@ jobs:
       # Step 7: Run SonarCloud analysis
       # Uploads code, metrics, coverage, and issues to SonarCloud
       # --------------------------------------------------------------------------
-      - name: Analyze with SonarCloud
-        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
+      # Push to main (default branch): wait for processing/QG
+      - name: Analyze with SonarCloud (default branch)
+        if: ${{ github.event_name == 'push'
+                && github.ref_name == github.event.repository.default_branch
+                && env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
+        # You can pin the exact commit or the version.
+        # uses: SonarSource/sonarcloud-github-action@v2.2.0
+        uses: SonarSource/sonarcloud-github-action@4006f663ecaf1f8093e8e4abb9227f6041f52216
+        with:
+          args: |
+            -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
+            -Dsonar.sources=.
+            -Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs
+            -Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**
+            -Dsonar.rust.lcov.reportPaths=lcov.info
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=600
 
+      # PRs (and/or non-default branch pushes): no QG wait
+      - name: Analyze with SonarCloud (no QG wait)
+        if: ${{ github.event_name == 'pull_request'
+                && env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
         # You can pin the exact commit or the version.
         # uses: SonarSource/sonarcloud-github-action@v2.2.0
         uses: SonarSource/sonarcloud-github-action@4006f663ecaf1f8093e8e4abb9227f6041f52216
@@ -160,12 +180,9 @@ jobs:
             -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
             -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
             -Dsonar.sources=.
-            -Dsonar.tests=.
             -Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs
             -Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**
             -Dsonar.rust.lcov.reportPaths=lcov.info
-            -Dsonar.qualitygate.wait=true
-            -Dsonar.qualitygate.timeout=600
 
       # --------------------------------------------------------------------------
       # Step 8: Fallback message if SonarCloud is skipped due to missing secrets
