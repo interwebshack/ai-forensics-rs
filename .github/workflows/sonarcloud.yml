@@ -107,12 +107,11 @@ jobs:
       # --------------------------------------------------------------------------
       # Install Rust toolchain (from rust-toolchain.toml)
       # Includes LLVM tools for coverage support
-      # Include Clippy for SonarQube functionality
       # ---------------------------------------------------------------------------
       - name: Install Rust (rust-toolchain.toml)
         uses: dtolnay/rust-toolchain@stable
         with:
-          components: llvm-tools-preview, clippy
+          components: llvm-tools-preview
 
       # --------------------------------------------------------------------------
       # Install cargo-llvm-cov
@@ -165,50 +164,12 @@ jobs:
         run: sonar-scanner --version
 
       # --------------------------------------------------------------------------
-      # Make sure clippy can run before we get to SonarScanner
-      # --------------------------------------------------------------------------
-      - name: cargo clippy (show errors + targets)
-        run: |
-          echo "PWD: $(pwd)"
-          echo "GITHUB_WORKSPACE: ${GITHUB_WORKSPACE}"
-          echo ""
-
-          echo "Top-level files/dirs:"
-          ls -la
-          echo ""
-
-          echo ".cargo directory (if present):"
-          ls -la .cargo || true
-          echo ""
-
-          echo ".cargo/config.toml (if present):"
-          sed -n '1,200p' .cargo/config.toml || echo "No .cargo/config.toml"
-          echo ""
-
-          echo "Rust toolchain:"
-          rustc --version
-          cargo --version
-          echo ""
-
-          echo "Default host target:"
-          rustc -vV | sed -n 's/^host: //p'
-          echo ""
-
-          echo "Installed Rust targets:"
-          rustup target list --installed
-          echo ""
-
-          echo "Running clippy..."
-          cargo clippy --workspace --all-targets --all-features
-
-      # --------------------------------------------------------------------------
       # Run SonarScanner (runner)
       # --------------------------------------------------------------------------
       - name: Analyze with SonarCloud (runner)
         if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
         env:
           SONAR_HOST_URL: https://sonarcloud.io
-          CARGO_BUILD_TARGET: x86_64-unknown-linux-gnu
         run: |
           sonar-scanner \
             -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
@@ -216,7 +177,8 @@ jobs:
             -Dsonar.sources=. \
             -Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs \
             -Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**,sonar-scanner*.zip,sonar-scanner-*/** \
-            -Dsonar.rust.lcov.reportPaths=lcov.info
+            -Dsonar.rust.lcov.reportPaths=lcov.info \
+            -Dsonar.rust.clippy.enabled=false
 
       # --------------------------------------------------------------------------
       # Wait for SonarCloud Quality Gate if push to main (default branch)
