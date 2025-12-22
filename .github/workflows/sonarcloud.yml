@@ -52,9 +52,9 @@ on:
   pull_request:
     branches: [ main, develop ]
 
-  # Run on Pushes targeting main and develop
+  # Run on Pushes targeting main
   push:
-    branches: [ main, develop ]
+    branches: [ main ]
 
   # Weekly scheduled scan (Monday 03:00 UTC)
   schedule:
@@ -165,37 +165,33 @@ jobs:
 
       # --------------------------------------------------------------------------
       # Run SonarScanner (runner)
+      # Wait for SonarCloud Quality Gate if push to main (default branch)
+      # Uploads code, metrics, coverage, and issues to SonarCloud
       # --------------------------------------------------------------------------
       - name: Analyze with SonarCloud (runner)
         if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
         env:
           SONAR_HOST_URL: https://sonarcloud.io
-        run: |
-          sonar-scanner \
-            -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
-            -Dsonar.organization="${SONAR_ORGANIZATION}" \
-            -Dsonar.sources=. \
-            -Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs \
-            -Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**,sonar-scanner*.zip,sonar-scanner-*/** \
-            -Dsonar.rust.lcov.reportPaths=lcov.info \
-            -Dsonar.rust.clippy.enabled=false
+          # Only wait on pushes to the repo default branch
+          SONAR_QG_WAIT: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
 
-      # --------------------------------------------------------------------------
-      # Wait for SonarCloud Quality Gate if push to main (default branch)
-      # Uploads code, metrics, coverage, and issues to SonarCloud
-      # --------------------------------------------------------------------------
-      - name: Wait for Quality Gate (default branch only)
-        if: ${{ github.event_name == 'push'
-                && github.ref_name == github.event.repository.default_branch
-                && env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
-        env:
-          SONAR_HOST_URL: https://sonarcloud.io
-        run: |
-          sonar-scanner \
-            -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
-            -Dsonar.organization="${SONAR_ORGANIZATION}" \
-            -Dsonar.qualitygate.wait=true \
-            -Dsonar.qualitygate.timeout=600
+          run: |
+            args=(
+              "-Dsonar.projectKey=${SONAR_PROJECT_KEY}"
+              "-Dsonar.organization=${SONAR_ORGANIZATION}"
+              "-Dsonar.sources=."
+              "-Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs"
+              "-Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**,sonar-scanner*.zip,sonar-scanner-*/**"
+              "-Dsonar.rust.lcov.reportPaths=lcov.info"
+              "-Dsonar.rust.clippy.enabled=false"
+            )
+
+            if [ "$SONAR_QG_WAIT" = "true" ]; then
+              echo "Default branch push (${GITHUB_REF_NAME}) - waiting for Quality Gate..."
+              args+=("-Dsonar.qualitygate.wait=true" "-Dsonar.qualitygate.timeout=600")
+            fi
+
+            sonar-scanner "${args[@]}"
 
       # --------------------------------------------------------------------------
       # Fallback message if SonarCloud is skipped due to missing secrets
