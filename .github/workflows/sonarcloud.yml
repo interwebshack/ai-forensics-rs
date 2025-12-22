@@ -52,9 +52,9 @@ on:
   pull_request:
     branches: [ main, develop ]
 
-  # Run on Pushes targeting main and develop
+  # Run on Pushes targeting main
   push:
-    branches: [ main, develop ]
+    branches: [ main ]
 
   # Weekly scheduled scan (Monday 03:00 UTC)
   schedule:
