@@ -50,9 +50,11 @@ on:
 
   # Run on PRs targeting main and develop
   pull_request:
-    branches:
-      - main
-      - develop
+    branches: [ main, develop ]
+
+  # Run on Pushes targeting main and develop
+  push:
+    branches: [ main, develop ]
 
   # Weekly scheduled scan (Monday 03:00 UTC)
   schedule:
@@ -162,6 +164,8 @@ jobs:
             -Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs
             -Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**
             -Dsonar.rust.lcov.reportPaths=lcov.info
+            -Dsonar.qualitygate.wait=true
+            -Dsonar.qualitygate.timeout=600
 
       # --------------------------------------------------------------------------
       # Step 8: Fallback message if SonarCloud is skipped due to missing secrets
@@ -186,6 +190,18 @@ jobs:
       - name: Install sonar-tools
         if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
         run: python -m pip install --upgrade pip sonar-tools
+
+      # --------------------------------------------------------------------------
+      # Debug: Show sonar-findings-export help and supported options
+      # --------------------------------------------------------------------------
+      - name: Show sonar-findings-export help
+        if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
+        run: |
+          echo "sonar-findings-export version:"
+          sonar-findings-export --version || true
+          echo ""
+          echo "sonar-findings-export help:"
+          sonar-findings-export -h
 
       # --------------------------------------------------------------------------
       # Step 11: Export SonarCloud issues as SARIF
