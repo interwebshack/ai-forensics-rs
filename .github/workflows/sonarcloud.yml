@@ -208,6 +208,7 @@ jobs:
         if: ${{ env.SONAR_TOKEN != '' && env.SONAR_PROJECT_KEY != '' && env.SONAR_ORGANIZATION != '' }}
         env:
           SONAR_HOST_URL: https://sonarcloud.io
+          CARGO_BUILD_TARGET: x86_64-unknown-linux-gnu
         run: |
           sonar-scanner \
             -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
