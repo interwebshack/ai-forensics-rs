@@ -261,6 +261,8 @@ jobs:
             --branch "${GITHUB_REF_NAME}" \
             --skipVersionCheck \
             --types VULNERABILITY,BUG \
+            --statuses OPEN,CONFIRMED,REOPENED,TO_REVIEW,REVIEWED \
+            --resolutions "" \
             --format sarif \
             --sarifNoCustomProperties \
             -f sonarcloud.sarif
