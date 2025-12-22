@@ -174,24 +174,23 @@ jobs:
           SONAR_HOST_URL: https://sonarcloud.io
           # Only wait on pushes to the repo default branch
           SONAR_QG_WAIT: ${{ github.event_name == 'push' && github.ref_name == github.event.repository.default_branch }}
+        run: |
+          args=(
+            "-Dsonar.projectKey=${SONAR_PROJECT_KEY}"
+            "-Dsonar.organization=${SONAR_ORGANIZATION}"
+            "-Dsonar.sources=."
+            "-Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs"
+            "-Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**,sonar-scanner*.zip,sonar-scanner-*/**"
+            "-Dsonar.rust.lcov.reportPaths=lcov.info"
+            "-Dsonar.rust.clippy.enabled=false"
+          )
 
-          run: |
-            args=(
-              "-Dsonar.projectKey=${SONAR_PROJECT_KEY}"
-              "-Dsonar.organization=${SONAR_ORGANIZATION}"
-              "-Dsonar.sources=."
-              "-Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs"
-              "-Dsonar.exclusions=**/target/**,**/.cargo/**,.github/workflows/**,sonar-scanner*.zip,sonar-scanner-*/**"
-              "-Dsonar.rust.lcov.reportPaths=lcov.info"
-              "-Dsonar.rust.clippy.enabled=false"
-            )
+          if [ "$SONAR_QG_WAIT" = "true" ]; then
+            echo "Default branch push (${GITHUB_REF_NAME}) - waiting for Quality Gate..."
+            args+=("-Dsonar.qualitygate.wait=true" "-Dsonar.qualitygate.timeout=600")
+          fi
 
-            if [ "$SONAR_QG_WAIT" = "true" ]; then
-              echo "Default branch push (${GITHUB_REF_NAME}) - waiting for Quality Gate..."
-              args+=("-Dsonar.qualitygate.wait=true" "-Dsonar.qualitygate.timeout=600")
-            fi
-
-            sonar-scanner "${args[@]}"
+          sonar-scanner "${args[@]}"
 
       # --------------------------------------------------------------------------
       # Fallback message if SonarCloud is skipped due to missing secrets
