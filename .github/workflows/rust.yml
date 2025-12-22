@@ -10,7 +10,10 @@
 name: Rust
 
 on:
+  # Manual trigger
   workflow_dispatch:
+
+  # Run on PRs targeting main and develop
   pull_request:
     branches:
       - main
@@ -36,7 +39,6 @@ jobs:
       # ----------------------------------------
       # Step 2: Install Rust (rustfmt)
       # ----------------------------------------
-        # https://github.com/dtolnay/rust-toolchain
       - name: Install Rust (rust-toolchain.toml)
         uses: dtolnay/rust-toolchain@stable
         with:
@@ -78,7 +80,6 @@ jobs:
       # ----------------------------------------
       # Step 2: Install Rust (clippy)
       # ----------------------------------------
-      # https://github.com/dtolnay/rust-toolchain
       - name: Install Rust (rust-toolchain.toml)
         uses: dtolnay/rust-toolchain@stable
         with:
