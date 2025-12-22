@@ -157,8 +157,8 @@ jobs:
         with:
           # Additional arguments for the SonarScanner CLI
           args: |
-            -Dsonar.projectKey=${{ secrets.SONAR_PROJECT_KEY }}
-            -Dsonar.organization=${{ secrets.SONAR_ORGANIZATION }}
+            -Dsonar.projectKey=${{ env.SONAR_PROJECT_KEY }}
+            -Dsonar.organization=${{ env.SONAR_ORGANIZATION }}
             -Dsonar.sources=.
             -Dsonar.tests=.
             -Dsonar.test.inclusions=**/tests/**,**/*_test.rs,**/*_tests.rs
