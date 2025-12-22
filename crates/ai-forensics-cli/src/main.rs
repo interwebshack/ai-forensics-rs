@@ -110,18 +110,16 @@ fn run(cli: Cli) -> Result<(), InspectionError> {
             {
                 info!("content display options are ignored for SARIF output");
             }
-            let options = build_options(
-                CliOptionArgs {
-                    show_header,
-                    show_metadata,
-                    show_bytes,
-                    show_tree,
-                    coverage,
-                    show_metadata_checks,
-                    show_header_storyboard,
-                    bytes_format,
-                },
-            );
+            let options = build_options(CliOptionArgs {
+                show_header,
+                show_metadata,
+                show_bytes,
+                show_tree,
+                coverage,
+                show_metadata_checks,
+                show_header_storyboard,
+                bytes_format,
+            });
             let report = inspect_source(&source, &InspectionConfig::default(), &options)?;
             let render_options = RenderTextOptions {
                 show_header_checks,
