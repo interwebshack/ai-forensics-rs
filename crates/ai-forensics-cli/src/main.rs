@@ -1,4 +1,4 @@
-use ai_forensics_cli::text_render::render_text;
+use ai_forensics_cli::text_render::{render_text, RenderTextOptions};
 use ai_forensics_core::{BytesFormat, InspectionConfig, InspectionError, InspectionOptions};
 use ai_forensics_format_registry::inspect_source;
 use ai_forensics_io::LocalFileSource;
@@ -28,13 +28,21 @@ enum Commands {
         #[arg(long, value_name = "PATH")]
         output_file: Option<PathBuf>,
         #[arg(long, action = clap::ArgAction::SetTrue)]
-        show_contents: bool,
+        show_header: bool,
+        #[arg(long, action = clap::ArgAction::SetTrue)]
+        show_metadata: bool,
         #[arg(long, action = clap::ArgAction::SetTrue)]
         show_bytes: bool,
         #[arg(long, action = clap::ArgAction::SetTrue)]
         show_tree: bool,
         #[arg(long, action = clap::ArgAction::SetTrue)]
         coverage: bool,
+        #[arg(long, action = clap::ArgAction::SetTrue)]
+        show_header_checks: bool,
+        #[arg(long, action = clap::ArgAction::SetTrue)]
+        show_metadata_checks: bool,
+        #[arg(long, action = clap::ArgAction::SetTrue)]
+        show_header_storyboard: bool,
         #[arg(long, value_enum, default_value = "hex")]
         bytes_format: BytesFormatArg,
     },
@@ -77,24 +85,50 @@ fn run(cli: Cli) -> Result<(), InspectionError> {
             file,
             output,
             output_file,
-            show_contents,
+            show_header,
+            show_metadata,
             show_bytes,
             show_tree,
             coverage,
+            show_header_checks,
+            show_metadata_checks,
+            show_header_storyboard,
             bytes_format,
         } => {
             info!("inspect command invoked");
             debug!("input path: {}", file.display());
             let source = LocalFileSource::new(&file);
             if matches!(output, OutputFormat::Sarif)
-                && (show_contents || show_bytes || show_tree || coverage)
+                && (show_header
+                    || show_metadata
+                    || show_bytes
+                    || show_tree
+                    || coverage
+                    || show_header_checks
+                    || show_metadata_checks
+                    || show_header_storyboard)
             {
                 info!("content display options are ignored for SARIF output");
             }
-            let options =
-                build_options(show_contents, show_bytes, show_tree, coverage, bytes_format);
+            let options = build_options(
+                show_header,
+                show_metadata,
+                show_bytes,
+                show_tree,
+                coverage,
+                show_metadata_checks,
+                show_header_storyboard,
+                bytes_format,
+            );
             let report = inspect_source(&source, &InspectionConfig::default(), &options)?;
-            let rendered = render_report(&report, output)?;
+            let render_options = RenderTextOptions {
+                show_header_checks,
+                show_metadata_checks,
+                show_header_storyboard,
+                show_header,
+                show_metadata: show_metadata || show_bytes,
+            };
+            let rendered = render_report(&report, output, &render_options)?;
             write_output(&rendered, output_file)?;
         }
     }
@@ -105,9 +139,10 @@ fn run(cli: Cli) -> Result<(), InspectionError> {
 fn render_report(
     report: &ai_forensics_core::InspectionReport,
     format: OutputFormat,
+    render_options: &RenderTextOptions,
 ) -> Result<String, InspectionError> {
     match format {
-        OutputFormat::Text => Ok(render_text(report)),
+        OutputFormat::Text => Ok(render_text(report, render_options)),
         OutputFormat::Json => serde_json::to_string_pretty(report)
             .map_err(|error| InspectionError::Internal(error.to_string())),
         OutputFormat::Sarif => Ok(render_sarif(report)),
@@ -177,7 +212,7 @@ fn render_html(report: &ai_forensics_core::InspectionReport) -> Result<String, I
     html.push_str(
         "</section>\n<section>\n<h2>Findings</h2>\n<div id=\"findings\"></div>\n</section>\n",
     );
-    html.push_str("<section id=\"contents\" style=\"display:none;\">\n<h2>Contents</h2>\n<h3>Header JSON</h3>\n<pre id=\"header-json\"></pre>\n<h3>Tensor metadata</h3>\n<pre id=\"tensor-metadata\"></pre>\n</section>\n");
+    html.push_str("<section id=\"contents\" style=\"display:none;\">\n<h2>Contents</h2>\n<div id=\"header-section\" style=\"display:none;\">\n<h3>Header JSON</h3>\n<pre id=\"header-json\"></pre>\n</div>\n<div id=\"tensor-section\" style=\"display:none;\">\n<h3>Tensor metadata</h3>\n<pre id=\"tensor-metadata\"></pre>\n</div>\n</section>\n");
     html.push_str("<section id=\"tree\" style=\"display:none;\">\n<h2>Tensor tree</h2>\n<pre id=\"tensor-tree\"></pre>\n</section>\n");
     html.push_str("<section id=\"coverage\" style=\"display:none;\">\n<h2>Address coverage</h2>\n<pre id=\"coverage-text\"></pre>\n</section>\n");
     html.push_str("<script>\n");
@@ -199,20 +234,30 @@ if (!report.findings || report.findings.length === 0) {\n\
     );
     html.push_str(
         "if (report.contents) {\n\
-  document.getElementById('contents').style.display = 'block';\n\
-  document.getElementById('header-json').textContent = JSON.stringify(report.contents.header, null, 2);\n\
-  const lines = report.contents.tensors.map(t => `- ${t.name} dtype=${t.dtype} shape=${JSON.stringify(t.shape)} offsets=[${t.data_offsets[0]}, ${t.data_offsets[1]}] bytes=${t.byte_len}`);\n\
-  if (report.contents.tensors.some(t => t.bytes)) {\n\
-    report.contents.tensors.forEach(t => {\n\
-      if (t.bytes) {\n\
-        lines.push(`  data: ${t.bytes}`);\n\
-      }\n\
-      if (t.truncated) {\n\
-        lines.push('  data: truncated');\n\
-      }\n\
-    });\n\
+  const hasHeader = !!report.contents.header;\n\
+  const hasTensors = !!report.contents.tensors && report.contents.tensors.length > 0;\n\
+  if (hasHeader || hasTensors) {\n\
+    document.getElementById('contents').style.display = 'block';\n\
   }\n\
-  document.getElementById('tensor-metadata').textContent = lines.join('\\n');\n\
+  if (hasHeader) {\n\
+    document.getElementById('header-section').style.display = 'block';\n\
+    document.getElementById('header-json').textContent = JSON.stringify(report.contents.header, null, 2);\n\
+  }\n\
+  if (hasTensors) {\n\
+    document.getElementById('tensor-section').style.display = 'block';\n\
+    const lines = report.contents.tensors.map(t => `- ${t.name} dtype=${t.dtype} shape=${JSON.stringify(t.shape)} offsets=[${t.data_offsets[0]}, ${t.data_offsets[1]}] bytes=${t.byte_len}`);\n\
+    if (report.contents.tensors.some(t => t.bytes)) {\n\
+      report.contents.tensors.forEach(t => {\n\
+        if (t.bytes) {\n\
+          lines.push(`  data: ${t.bytes}`);\n\
+        }\n\
+        if (t.truncated) {\n\
+          lines.push('  data: truncated');\n\
+        }\n\
+      });\n\
+    }\n\
+    document.getElementById('tensor-metadata').textContent = lines.join('\\n');\n\
+  }\n\
 }\n",
     );
     html.push_str(
@@ -320,14 +365,18 @@ fn exit_code_for(error: &InspectionError) -> i32 {
 }
 
 fn build_options(
-    show_contents: bool,
+    show_header: bool,
+    show_metadata: bool,
     show_bytes: bool,
     show_tree: bool,
     coverage: bool,
+    show_metadata_checks: bool,
+    show_header_storyboard: bool,
     bytes_format: BytesFormatArg,
 ) -> InspectionOptions {
     InspectionOptions {
-        include_contents: show_contents || show_bytes,
+        include_header: show_header || show_header_storyboard,
+        include_metadata: show_metadata || show_bytes || show_metadata_checks,
         include_bytes: show_bytes,
         include_tree: show_tree,
         include_coverage: coverage,

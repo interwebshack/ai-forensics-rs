@@ -1,7 +1,7 @@
 use ai_forensics_core::{
-    AddressCoverage, AddressRange, ExternalReferencePolicy, Finding, InspectionConfig,
-    InspectionError, InspectionOptions, InspectionReport, SafetensorsContents, TensorMetadata,
-    TreeNode, VersionCompatibility,
+    AddressCoverage, AddressRange, ExternalReferencePolicy, Finding, HeaderSummary,
+    InspectionConfig, InspectionError, InspectionOptions, InspectionReport, SafetensorsContents,
+    TensorMetadata, TreeNode, VersionCompatibility,
 };
 use ai_forensics_io::{ModelSource, ReadSeek};
 use base64::Engine;
@@ -73,6 +73,14 @@ pub fn inspect_source(
         format: "safetensors".to_string(),
         compatibility,
         total_declared_bytes,
+        header_summary: Some(HeaderSummary {
+            header_len,
+            max_header_len: config.max_header_len_bytes,
+            file_len,
+            tensor_count: parsed.tensors.len(),
+            max_tensor_count: config.max_tensor_count,
+            metadata_present: parsed.metadata_value.is_some(),
+        }),
         contents,
         coverage,
         tree,
@@ -196,17 +204,17 @@ fn build_contents(
     header_json: &Value,
     tensor_metadata: &mut Vec<TensorMetadata>,
 ) -> Result<Option<SafetensorsContents>, InspectionError> {
-    if !options.include_contents {
+    if !options.include_header && !options.include_metadata {
         return Ok(None);
     }
 
-    if options.include_bytes {
+    if options.include_metadata && options.include_bytes {
         attach_tensor_bytes(reader, header_end, options, tensor_metadata)?;
     }
 
     Ok(Some(SafetensorsContents {
-        header: header_json.clone(),
-        tensors: std::mem::take(tensor_metadata),
+        header: options.include_header.then(|| header_json.clone()),
+        tensors: options.include_metadata.then(|| std::mem::take(tensor_metadata)),
     }))
 }
 

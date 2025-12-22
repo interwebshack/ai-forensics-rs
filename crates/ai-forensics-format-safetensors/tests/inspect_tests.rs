@@ -96,14 +96,16 @@ fn include_contents_exposes_header_and_metadata() {
     let source = LocalFileSource::new(file.path());
 
     let options = InspectionOptions {
-        include_contents: true,
+        include_header: true,
+        include_metadata: true,
         ..InspectionOptions::default()
     };
 
     let report = inspect_source(&source, &InspectionConfig::default(), &options).expect("inspect");
     let contents = report.contents.expect("contents");
-    assert_eq!(contents.tensors.len(), 1);
-    assert_eq!(contents.tensors[0].name, "tensor");
+    let tensors = contents.tensors.expect("tensors");
+    assert_eq!(tensors.len(), 1);
+    assert_eq!(tensors[0].name, "tensor");
 }
 
 #[test]

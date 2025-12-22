@@ -35,6 +35,11 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [X] Reject non-object JSON headers.
 - [X] Reject invalid UTF-8 or invalid JSON.
 - [X] Reject non-object `__metadata__`.
+- [ ] Require at least one tensor entry (excluding `__metadata__`).
+- [ ] Enforce allowed top-level keys (tensor entries + optional `__metadata__` only).
+- [ ] Validate tensor names (non-empty, no control chars, no path separators).
+- [ ] Decide and enforce `__metadata__` schema (allowed value types).
+- [ ] Detect duplicate JSON keys in header and enforce policy.
 
 ### 2.2 Tensor schema validation
 - [X] Validate each tensor entry is an object.
@@ -44,6 +49,19 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 - [X] Validate `start < end`.
 - [X] Validate `shape * dtype_size == data_offsets length`.
 - [X] Reject integer overflow in any calculation.
+- [ ] Reject empty tensor names and reserved names.
+- [ ] Enforce tensor name character set (no control chars, no path separators).
+- [ ] Enforce maximum tensor name length (configurable).
+- [ ] Enforce maximum rank (number of dimensions).
+- [ ] Enforce maximum per-dimension size and total element count.
+- [ ] Validate shapes are non-zero for required dims (no empty tensors unless allowed).
+- [ ] Validate dtypes against configured allow/deny lists.
+- [ ] Detect duplicate tensor entries (by name) and enforce policy.
+- [ ] Detect duplicate tensor names with normalization (lowercase + NFC) and enforce policy.
+- [ ] Enforce ordering policy for tensor entries (if required by format/profile).
+- [ ] Validate `data_offsets` are aligned to dtype size (optional policy).
+- [ ] Validate `byte_len` is within configured per-tensor cap (if set).
+- [ ] Add tests for each tensor metadata constraint and policy toggle.
 
 ### 2.3 Range validation
 - [X] Validate all ranges are within file bounds.

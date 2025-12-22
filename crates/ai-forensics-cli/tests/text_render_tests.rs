@@ -1,4 +1,4 @@
-use ai_forensics_cli::text_render::render_text;
+use ai_forensics_cli::text_render::{render_text, RenderTextOptions};
 use ai_forensics_core::{
     AddressCoverage, AddressRange, Finding, FindingSeverity, InspectionReport, SafetensorsContents,
     TensorMetadata, TreeNode, VersionCompatibility,
@@ -13,6 +13,7 @@ fn base_report() -> InspectionReport {
             compatible_versions: Vec::new(),
         },
         total_declared_bytes: 0,
+        header_summary: None,
         contents: None,
         coverage: None,
         tree: None,
@@ -23,20 +24,172 @@ fn base_report() -> InspectionReport {
 #[test]
 fn render_text_without_optional_sections() {
     let mut report = base_report();
+    report.header_summary = Some(ai_forensics_core::HeaderSummary {
+        header_len: 120,
+        max_header_len: 1024,
+        file_len: 2048,
+        tensor_count: 1,
+        max_tensor_count: 100,
+        metadata_present: true,
+    });
     report.total_declared_bytes = 123;
 
-    let expected = [
-        "Format: safetensors",
-        "Compatibility mode: strict",
-        "Minimum version: 1.0",
-        "Total declared bytes: 123",
-        "Findings:",
-        "- none",
-        "",
-    ]
-    .join("\n");
+    let mut lines = Vec::new();
+    lines.push("Format: safetensors".to_string());
+    lines.push("Compatibility mode: strict".to_string());
+    lines.push("Minimum version: 1.0".to_string());
+    lines.push("Total declared bytes: 123".to_string());
+    lines.push("Findings:".to_string());
+    lines.push("- scanning header:".to_string());
+    push_table(
+        &mut lines,
+        &[
+            (
+                "Header length",
+                "PASS ✅",
+                "len > 0; <= max; <= file",
+                "header_len=120, max=1024, file_len=2048",
+            ),
+            (
+                "Header encoding",
+                "PASS ✅",
+                "UTF-8",
+                "encoding=UTF-8",
+            ),
+            (
+                "Header JSON object",
+                "PASS ✅",
+                "root is JSON object",
+                "type=object",
+            ),
+            (
+                "Metadata object",
+                "PASS ✅",
+                "__metadata__ is object",
+                "present=true",
+            ),
+            (
+                "Tensor count cap",
+                "PASS ✅",
+                "count <= max",
+                "count=1, max=100",
+            ),
+        ],
+    );
+    lines.push("- scanning metadata:".to_string());
+    push_table(
+        &mut lines,
+        &[
+            (
+                "Tensor dtype",
+                "PASS ✅",
+                "dtype in allowed set",
+                "dtype=n/a",
+            ),
+            ("Shape array", "PASS ✅", "integer array", "shape=n/a"),
+            (
+                "Offsets",
+                "PASS ✅",
+                "2 ints; start < end",
+                "data_offsets=n/a",
+            ),
+            (
+                "Byte length",
+                "PASS ✅",
+                "shape * dtype_size",
+                "byte_len=n/a",
+            ),
+        ],
+    );
+    lines.push("- status: clean (0 findings)".to_string());
+    lines.push(String::new());
 
-    assert_eq!(render_text(&report), expected);
+    let expected = lines.join("\n");
+
+    let options = RenderTextOptions {
+        show_header_checks: true,
+        show_metadata_checks: true,
+        show_header_storyboard: false,
+        show_header: false,
+        show_metadata: false,
+    };
+    assert_eq!(render_text(&report, &options), expected);
+}
+
+const TABLE_INDEX_WIDTH: usize = 2;
+const TABLE_CHECK_WIDTH: usize = 29;
+const TABLE_STATUS_WIDTH: usize = 7;
+const TABLE_WHAT_WIDTH: usize = 29;
+const TABLE_RAW_WIDTH: usize = 27;
+
+fn push_table(lines: &mut Vec<String>, rows: &[(&str, &str, &str, &str)]) {
+    lines.push(format!(
+        "  ┌{}┬{}┬{}┬{}┬{}┐",
+        "─".repeat(TABLE_INDEX_WIDTH + 2),
+        "─".repeat(TABLE_CHECK_WIDTH + 2),
+        "─".repeat(TABLE_STATUS_WIDTH + 2),
+        "─".repeat(TABLE_WHAT_WIDTH + 2),
+        "─".repeat(TABLE_RAW_WIDTH + 2)
+    ));
+    lines.push(format!(
+        "  │ {:<TABLE_INDEX_WIDTH$} │ {:<TABLE_CHECK_WIDTH$} │ {:<TABLE_STATUS_WIDTH$} │ {:<TABLE_WHAT_WIDTH$} │ {:<TABLE_RAW_WIDTH$} │",
+        "#",
+        "Check",
+        "Status",
+        "What is being checked",
+        "Raw JSON value(s)",
+        TABLE_INDEX_WIDTH = TABLE_INDEX_WIDTH,
+        TABLE_CHECK_WIDTH = TABLE_CHECK_WIDTH,
+        TABLE_STATUS_WIDTH = TABLE_STATUS_WIDTH,
+        TABLE_WHAT_WIDTH = TABLE_WHAT_WIDTH,
+        TABLE_RAW_WIDTH = TABLE_RAW_WIDTH
+    ));
+    lines.push(format!(
+        "  ├{}┼{}┼{}┼{}┼{}┤",
+        "─".repeat(TABLE_INDEX_WIDTH + 2),
+        "─".repeat(TABLE_CHECK_WIDTH + 2),
+        "─".repeat(TABLE_STATUS_WIDTH + 2),
+        "─".repeat(TABLE_WHAT_WIDTH + 2),
+        "─".repeat(TABLE_RAW_WIDTH + 2)
+    ));
+
+    for (index, row) in rows.iter().enumerate() {
+        let index = format!("{:02}", index + 1);
+        lines.push(format!(
+            "  │ {:<TABLE_INDEX_WIDTH$} │ {:<TABLE_CHECK_WIDTH$} │ {:<TABLE_STATUS_WIDTH$} │ {:<TABLE_WHAT_WIDTH$} │ {:<TABLE_RAW_WIDTH$} │",
+            index,
+            truncate_cell(row.0, TABLE_CHECK_WIDTH),
+            truncate_cell(row.1, TABLE_STATUS_WIDTH),
+            truncate_cell(row.2, TABLE_WHAT_WIDTH),
+            truncate_cell(row.3, TABLE_RAW_WIDTH),
+            TABLE_INDEX_WIDTH = TABLE_INDEX_WIDTH,
+            TABLE_CHECK_WIDTH = TABLE_CHECK_WIDTH,
+            TABLE_STATUS_WIDTH = TABLE_STATUS_WIDTH,
+            TABLE_WHAT_WIDTH = TABLE_WHAT_WIDTH,
+            TABLE_RAW_WIDTH = TABLE_RAW_WIDTH
+        ));
+    }
+
+    lines.push(format!(
+        "  └{}┴{}┴{}┴{}┴{}┘",
+        "─".repeat(TABLE_INDEX_WIDTH + 2),
+        "─".repeat(TABLE_CHECK_WIDTH + 2),
+        "─".repeat(TABLE_STATUS_WIDTH + 2),
+        "─".repeat(TABLE_WHAT_WIDTH + 2),
+        "─".repeat(TABLE_RAW_WIDTH + 2)
+    ));
+}
+
+fn truncate_cell(value: &str, width: usize) -> String {
+    let value_len = value.chars().count();
+    if value_len <= width {
+        return value.to_string();
+    }
+    if width <= 3 {
+        return value.chars().take(width).collect();
+    }
+    let truncated: String = value.chars().take(width - 3).collect();
+    format!("{}...", truncated)
 }
 
 #[test]
@@ -49,8 +202,8 @@ fn render_text_with_contents_tree_and_coverage() {
         message: "test message".to_string(),
     }];
     report.contents = Some(SafetensorsContents {
-        header: serde_json::json!({ "foo": "bar" }),
-        tensors: vec![TensorMetadata {
+        header: Some(serde_json::json!({ "foo": "bar" })),
+        tensors: Some(vec![TensorMetadata {
             name: "tensor1".to_string(),
             dtype: "F32".to_string(),
             shape: vec![1, 2],
@@ -58,7 +211,7 @@ fn render_text_with_contents_tree_and_coverage() {
             byte_len: 8,
             bytes: Some("DEADBEEF".to_string()),
             truncated: Some(true),
-        }],
+        }]),
     });
     report.tree = Some(vec![TreeNode {
         name: "root".to_string(),
@@ -117,5 +270,12 @@ fn render_text_with_contents_tree_and_coverage() {
     ]
     .join("\n");
 
-    assert_eq!(render_text(&report), expected);
+    let options = RenderTextOptions {
+        show_header_checks: true,
+        show_metadata_checks: true,
+        show_header_storyboard: false,
+        show_header: true,
+        show_metadata: true,
+    };
+    assert_eq!(render_text(&report, &options), expected);
 }

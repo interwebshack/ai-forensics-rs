@@ -28,6 +28,8 @@ pub struct InspectionReport {
     pub compatibility: VersionCompatibility,
     pub total_declared_bytes: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
+    pub header_summary: Option<HeaderSummary>,
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub contents: Option<SafetensorsContents>,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub coverage: Option<AddressCoverage>,
@@ -78,7 +80,8 @@ impl Default for InspectionConfig {
 
 #[derive(Debug, Clone)]
 pub struct InspectionOptions {
-    pub include_contents: bool,
+    pub include_header: bool,
+    pub include_metadata: bool,
     pub include_bytes: bool,
     pub include_tree: bool,
     pub include_coverage: bool,
@@ -90,7 +93,8 @@ pub struct InspectionOptions {
 impl Default for InspectionOptions {
     fn default() -> Self {
         Self {
-            include_contents: false,
+            include_header: false,
+            include_metadata: false,
             include_bytes: false,
             include_tree: false,
             include_coverage: false,
@@ -123,8 +127,20 @@ pub struct TensorMetadata {
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct SafetensorsContents {
-    pub header: serde_json::Value,
-    pub tensors: Vec<TensorMetadata>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub header: Option<serde_json::Value>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tensors: Option<Vec<TensorMetadata>>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct HeaderSummary {
+    pub header_len: u64,
+    pub max_header_len: u64,
+    pub file_len: u64,
+    pub tensor_count: usize,
+    pub max_tensor_count: usize,
+    pub metadata_present: bool,
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
