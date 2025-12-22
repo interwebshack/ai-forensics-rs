@@ -34,13 +34,14 @@ fn render_text_without_optional_sections() {
     });
     report.total_declared_bytes = 123;
 
-    let mut lines = Vec::new();
-    lines.push("Format: safetensors".to_string());
-    lines.push("Compatibility mode: strict".to_string());
-    lines.push("Minimum version: 1.0".to_string());
-    lines.push("Total declared bytes: 123".to_string());
-    lines.push("Findings:".to_string());
-    lines.push("- scanning header:".to_string());
+    let mut lines = vec![
+        "Format: safetensors".to_string(),
+        "Compatibility mode: strict".to_string(),
+        "Minimum version: 1.0".to_string(),
+        "Total declared bytes: 123".to_string(),
+        "Findings:".to_string(),
+        "- scanning header:".to_string(),
+    ];
     push_table(
         &mut lines,
         &[

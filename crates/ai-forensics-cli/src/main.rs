@@ -111,14 +111,16 @@ fn run(cli: Cli) -> Result<(), InspectionError> {
                 info!("content display options are ignored for SARIF output");
             }
             let options = build_options(
-                show_header,
-                show_metadata,
-                show_bytes,
-                show_tree,
-                coverage,
-                show_metadata_checks,
-                show_header_storyboard,
-                bytes_format,
+                CliOptionArgs {
+                    show_header,
+                    show_metadata,
+                    show_bytes,
+                    show_tree,
+                    coverage,
+                    show_metadata_checks,
+                    show_header_storyboard,
+                    bytes_format,
+                },
             );
             let report = inspect_source(&source, &InspectionConfig::default(), &options)?;
             let render_options = RenderTextOptions {
@@ -364,7 +366,7 @@ fn exit_code_for(error: &InspectionError) -> i32 {
     }
 }
 
-fn build_options(
+struct CliOptionArgs {
     show_header: bool,
     show_metadata: bool,
     show_bytes: bool,
@@ -373,14 +375,16 @@ fn build_options(
     show_metadata_checks: bool,
     show_header_storyboard: bool,
     bytes_format: BytesFormatArg,
-) -> InspectionOptions {
+}
+
+fn build_options(args: CliOptionArgs) -> InspectionOptions {
     InspectionOptions {
-        include_header: show_header || show_header_storyboard,
-        include_metadata: show_metadata || show_bytes || show_metadata_checks,
-        include_bytes: show_bytes,
-        include_tree: show_tree,
-        include_coverage: coverage,
-        bytes_format: match bytes_format {
+        include_header: args.show_header || args.show_header_storyboard,
+        include_metadata: args.show_metadata || args.show_bytes || args.show_metadata_checks,
+        include_bytes: args.show_bytes,
+        include_tree: args.show_tree,
+        include_coverage: args.coverage,
+        bytes_format: match args.bytes_format {
             BytesFormatArg::Hex => BytesFormat::Hex,
             BytesFormatArg::Base64 => BytesFormat::Base64,
         },
