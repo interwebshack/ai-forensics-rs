@@ -9,25 +9,13 @@ const TABLE_STATUS_WIDTH: usize = 7;
 const TABLE_WHAT_WIDTH: usize = 29;
 const TABLE_RAW_WIDTH: usize = 27;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Default)]
 pub struct RenderTextOptions {
     pub show_header_checks: bool,
     pub show_metadata_checks: bool,
     pub show_header_storyboard: bool,
     pub show_header: bool,
     pub show_metadata: bool,
-}
-
-impl Default for RenderTextOptions {
-    fn default() -> Self {
-        Self {
-            show_header_checks: false,
-            show_metadata_checks: false,
-            show_header_storyboard: false,
-            show_header: false,
-            show_metadata: false,
-        }
-    }
 }
 
 pub fn render_text(report: &InspectionReport, options: &RenderTextOptions) -> String {
@@ -371,9 +359,8 @@ fn header_json_block(contents: Option<&SafetensorsContents>) -> String {
 fn truncate_block(value: &str, max_lines: usize, max_chars: usize) -> String {
     let mut output = String::new();
     let mut total_chars = 0usize;
-    let mut line_count = 0usize;
 
-    for line in value.lines() {
+    for (line_count, line) in value.lines().enumerate() {
         if line_count >= max_lines || total_chars >= max_chars {
             output.push_str("... (truncated)");
             return output;
@@ -391,7 +378,6 @@ fn truncate_block(value: &str, max_lines: usize, max_chars: usize) -> String {
         }
         output.push_str(line);
         total_chars += line.len();
-        line_count += 1;
     }
 
     output
