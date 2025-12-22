@@ -9,7 +9,7 @@ File: `.github/workflows/ci.yml`
 
 Runs on pull requests to `main` and `develop` and includes:
 - `cargo fmt --check`
-- `cargo clippy --all-targets --all-features`
+- `cargo clippy --all-targets --all-features --workspace`
 
 ### SonarCloud (scheduled/manual)
 File: `.github/workflows/sonarcloud.yml`

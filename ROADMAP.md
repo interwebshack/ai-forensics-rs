@@ -138,7 +138,7 @@ This roadmap is organized by phases and categories. Each checkbox is a small, te
 
 ## Phase 7: CI & Quality Gates
 - [X] Add CI step: `cargo fmt --check`.
-- [ ] Add CI step: `cargo clippy --all-targets --all-features`.
+- [ ] Add CI step: `cargo clippy --all-targets --all-features --workspace`.
 - [ ] Add CI step: `cargo test`.
 - [ ] Add CI step: check every `unsafe` block has CWE reference.
 - [ ] Configure CodeQL to fail on certain severity levels on pull request checks.  

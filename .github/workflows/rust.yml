@@ -103,7 +103,7 @@ jobs:
       # Step 4: Run clippy
       # ----------------------------------------
       - name: cargo clippy
-        run: cargo clippy --all-targets --all-features
+        run: cargo clippy --all-targets --all-features --workspace
         # `--all-targets` lints tests, benches, and examples
         # `--all-features` ensures feature-gated code is checked
 
