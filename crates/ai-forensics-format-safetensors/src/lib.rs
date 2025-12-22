@@ -214,7 +214,9 @@ fn build_contents(
 
     Ok(Some(SafetensorsContents {
         header: options.include_header.then(|| header_json.clone()),
-        tensors: options.include_metadata.then(|| std::mem::take(tensor_metadata)),
+        tensors: options
+            .include_metadata
+            .then(|| std::mem::take(tensor_metadata)),
     }))
 }
 

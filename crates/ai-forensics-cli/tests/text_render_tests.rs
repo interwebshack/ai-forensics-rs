@@ -50,12 +50,7 @@ fn render_text_without_optional_sections() {
                 "len > 0; <= max; <= file",
                 "header_len=120, max=1024, file_len=2048",
             ),
-            (
-                "Header encoding",
-                "PASS ✅",
-                "UTF-8",
-                "encoding=UTF-8",
-            ),
+            ("Header encoding", "PASS ✅", "UTF-8", "encoding=UTF-8"),
             (
                 "Header JSON object",
                 "PASS ✅",

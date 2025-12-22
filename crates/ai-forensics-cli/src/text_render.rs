@@ -116,9 +116,7 @@ fn render_header_storyboard(contents: Option<&SafetensorsContents>, output: &mut
     render_storyboard_category("HEADER STRUCTURE", output);
 
     output.push_str("[✅] Header JSON parses\n");
-    output.push_str(
-        "     Checking: json_decode(header_bytes) succeeds; no trailing garbage.\n",
-    );
+    output.push_str("     Checking: json_decode(header_bytes) succeeds; no trailing garbage.\n");
     output.push_str("     RAW:\n");
     output.push_str(&indent_block(&header_json_block(contents), 5));
     output.push_str("\n\n");
@@ -231,37 +229,22 @@ fn build_metadata_rows(tensors: Option<&[TensorMetadata]>) -> Vec<TableRow> {
         .map(|tensor| format!("shape={:?}", tensor.shape))
         .unwrap_or_else(|| "shape=n/a".to_string());
     let offsets_raw = sample
-        .map(|tensor| format!("data_offsets=[{},{}]", tensor.data_offsets[0], tensor.data_offsets[1]))
+        .map(|tensor| {
+            format!(
+                "data_offsets=[{},{}]",
+                tensor.data_offsets[0], tensor.data_offsets[1]
+            )
+        })
         .unwrap_or_else(|| "data_offsets=n/a".to_string());
     let byte_len_raw = sample
         .map(|tensor| format!("byte_len={}", tensor.byte_len))
         .unwrap_or_else(|| "byte_len=n/a".to_string());
 
     vec![
-        TableRow::new(
-            "Tensor dtype",
-            &status,
-            "dtype in allowed set",
-            &dtype_raw,
-        ),
-        TableRow::new(
-            "Shape array",
-            &status,
-            "integer array",
-            &shape_raw,
-        ),
-        TableRow::new(
-            "Offsets",
-            &status,
-            "2 ints; start < end",
-            &offsets_raw,
-        ),
-        TableRow::new(
-            "Byte length",
-            &status,
-            "shape * dtype_size",
-            &byte_len_raw,
-        ),
+        TableRow::new("Tensor dtype", &status, "dtype in allowed set", &dtype_raw),
+        TableRow::new("Shape array", &status, "integer array", &shape_raw),
+        TableRow::new("Offsets", &status, "2 ints; start < end", &offsets_raw),
+        TableRow::new("Byte length", &status, "shape * dtype_size", &byte_len_raw),
     ]
 }
 
@@ -429,12 +412,15 @@ fn render_storyboard_category(name: &str, output: &mut String) {
 }
 
 fn render_storyboard_divider(output: &mut String) {
-    output.push_str(
-        "════════════════════════════════════════════════════════════════════════════\n",
-    );
+    output
+        .push_str("════════════════════════════════════════════════════════════════════════════\n");
 }
 
-fn render_contents(contents: &SafetensorsContents, options: &RenderTextOptions, output: &mut String) {
+fn render_contents(
+    contents: &SafetensorsContents,
+    options: &RenderTextOptions,
+    output: &mut String,
+) {
     if options.show_header {
         if let Some(header) = &contents.header {
             output.push_str("Header JSON:\n");
