@@ -192,8 +192,8 @@ jobs:
           SONAR_HOST_URL: https://sonarcloud.io
         run: |
           sonar-scanner \
-            -Dsonar.projectKey="${env.SONAR_PROJECT_KEY}" \
-            -Dsonar.organization="${env.SONAR_ORGANIZATION}" \
+            -Dsonar.projectKey="${SONAR_PROJECT_KEY}" \
+            -Dsonar.organization="${SONAR_ORGANIZATION}" \
             -Dsonar.qualitygate.wait=true \
             -Dsonar.qualitygate.timeout=600
 
